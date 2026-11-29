@@ -49,10 +49,9 @@ const search = query({
     const userId = await getAuthUserId(ctx)
     const user = userId && (await ctx.db.get("users", userId))
     const allowed = visitor ? (await visitorOf(ctx, visitor))?.allowedSearch : undefined
-    const found =
-      user && !user.anonymous
-        ? await searchJobs(ctx, user._id, args)
-        : await searchJobs(ctx, null, asVisitor(allowed, args))
+    const found = user
+      ? await searchJobs(ctx, user._id, args)
+      : await searchJobs(ctx, null, asVisitor(allowed, args))
     const evidence = await evidenceOf(ctx, found.page)
     const page = found.page.map(({ boardId: _, ...row }, i) => ({ ...row, evidence: evidence[i]! }))
     return { ...found, page }

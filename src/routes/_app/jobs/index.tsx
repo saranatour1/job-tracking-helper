@@ -25,7 +25,7 @@ export const Route = createFileRoute("/_app/jobs/")({
     const { http, signedIn } = await httpClient()
     const visitor = storedVisitor() ?? undefined
     const me = signedIn ? http.query(api.users.me, {}) : Promise.resolve(null)
-    const member = me.then((m) => Boolean(m && !m.anonymous))
+    const member = me.then(Boolean)
     const args = {
       q,
       remoteOnly: remote,
@@ -48,7 +48,7 @@ export const Route = createFileRoute("/_app/jobs/")({
       return { page: found.page, isDone: found.isDone }
     }
     const filtered = Boolean(remote || board || posted)
-    const [who, found, stats, companies, prepared, matching, visited] = await Promise.all([
+    const [, found, stats, companies, prepared, matching, visited] = await Promise.all([
       me,
       jobs(),
       http.query(api.jobs.stats, {}),
@@ -60,7 +60,7 @@ export const Route = createFileRoute("/_app/jobs/")({
       visitor ? http.query(api.jobs.visitorSearch, { visitor }) : null,
     ])
     return {
-      allowedSearch: who?.allowedSearch ?? visited,
+      allowedSearch: visited,
       jobs: found,
       stats,
       companies,
