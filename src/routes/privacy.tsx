@@ -41,9 +41,9 @@ const PrivacyPage = () => (
           failed. Summaries can name companies and goals.
         </li>
         <li>
-          <strong>Searching Jobs without an account.</strong> Your first search gives your browser
-          an anonymous account with no name or email. We keep your latest search on it and a count
-          of today's searches, to limit them to 10 a day.
+          <strong>Searching Jobs without an account.</strong> Your first search gives your browser a
+          random key, with no name or email. We keep your latest search under it and a count of
+          today's searches, to limit them to 10 a day.
         </li>
         <li>
           <strong>Analytics.</strong> Page views, page speed, clicks on links that leave the site

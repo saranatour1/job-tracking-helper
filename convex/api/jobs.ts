@@ -4,6 +4,7 @@ export const {
   count,
   search,
   allowSearch,
+  visitorSearch,
   posting,
   stats,
   companies,

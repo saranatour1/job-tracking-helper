@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router"
 
 import { Jobs } from "@/features/jobs/jobs"
 import { jobsSearch, sinceOnTheHour } from "@/features/jobs/search"
+import { storedVisitor } from "@/features/jobs/visitor"
 import { api } from "@/lib/api"
 import { httpClient } from "@/lib/convex"
 import { publicHead, site } from "@/lib/seo"
@@ -22,6 +23,7 @@ export const Route = createFileRoute("/_app/jobs/")({
   staleTime: Number.POSITIVE_INFINITY,
   loader: async ({ deps: { q, remote, board, posted, fits, pages = 1 } }) => {
     const { http, signedIn } = await httpClient()
+    const visitor = storedVisitor() ?? undefined
     const me = signedIn ? http.query(api.users.me, {}) : Promise.resolve(null)
     const member = me.then((m) => Boolean(m && !m.anonymous))
     const args = {
@@ -32,7 +34,11 @@ export const Route = createFileRoute("/_app/jobs/")({
       fits,
     }
     const read = (cursor: string | null) =>
-      http.query(api.jobs.search, { ...args, paginationOpts: { numItems: pageSize, cursor } })
+      http.query(api.jobs.search, {
+        ...args,
+        visitor,
+        paginationOpts: { numItems: pageSize, cursor },
+      })
     const jobs = async () => {
       let found = await read(null)
       for (let i = 1; i < pages && !found.isDone; i++) {
@@ -42,7 +48,7 @@ export const Route = createFileRoute("/_app/jobs/")({
       return { page: found.page, isDone: found.isDone }
     }
     const filtered = Boolean(remote || board || posted)
-    const [who, found, stats, companies, prepared, matching] = await Promise.all([
+    const [who, found, stats, companies, prepared, matching, visited] = await Promise.all([
       me,
       jobs(),
       http.query(api.jobs.stats, {}),
@@ -51,9 +57,10 @@ export const Route = createFileRoute("/_app/jobs/")({
       filtered && !q && !fits
         ? http.query(api.jobs.count, { remoteOnly: remote, boardId: board, since: args.since })
         : null,
+      visitor ? http.query(api.jobs.visitorSearch, { visitor }) : null,
     ])
     return {
-      allowedSearch: who?.allowedSearch ?? null,
+      allowedSearch: who?.allowedSearch ?? visited,
       jobs: found,
       stats,
       companies,

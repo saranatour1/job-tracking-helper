@@ -59,12 +59,12 @@ Convex stores references as typed ids but doesn't enforce them or cascade delete
 
 ### You
 
-| Table            | Holds                                                                                                                                        | Why it's a table               | Indexes                        |
-| ---------------- | -------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------ | ------------------------------ |
-| `users`          | name, email, username, image, `trashDays`, `onboardedAt`, `prepareAt`, `anonymous`, `allowedSearch`                                          | Convex Auth points at it       | `by_userName`, `by_imageId`    |
-| `preferences`    | one row per person: `workMode`, the resume file, its text and last review, `prefilledAt`                                                     | exception: keeps `users` basic | `by_userId`, `by_resumeId`     |
-| `preferenceTags` | one row per interest, skill, place, company or thing to avoid                                                                                | 1                              | `by_userId_and_kind_and_order` |
-| `profileEntries` | one row per answer (`kind: answer`) or saved form field (`kind: field`), with usage stamps, and `byAgent` until you save what an agent wrote | 1                              | `by_userId_and_kind_and_order` |
+| Table            | Holds                                                                                                                                                  | Why it's a table               | Indexes                        |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------ | ------------------------------ |
+| `users`          | name, email, username, image, `trashDays`, `onboardedAt`, `prepareAt`, and `anonymous` and `allowedSearch` for guest accounts made before visitor keys | Convex Auth points at it       | `by_userName`, `by_imageId`    |
+| `preferences`    | one row per person: `workMode`, the resume file, its text and last review, `prefilledAt`                                                               | exception: keeps `users` basic | `by_userId`, `by_resumeId`     |
+| `preferenceTags` | one row per interest, skill, place, company or thing to avoid                                                                                          | 1                              | `by_userId_and_kind_and_order` |
+| `profileEntries` | one row per answer (`kind: answer`) or saved form field (`kind: field`), with usage stamps, and `byAgent` until you save what an agent wrote           | 1                              | `by_userId_and_kind_and_order` |
 
 Built-in questions are a list in code (`preferences/rows.ts`), keyed so a label can change without touching stored answers.
 
@@ -83,14 +83,15 @@ Built-in questions are a list in code (`preferences/rows.ts`), keyed so a label 
 
 These have no owner. Deleting an account leaves them.
 
-| Table         | Holds                                                                       | Why it's a table | Indexes                                                                                                                           |
-| ------------- | --------------------------------------------------------------------------- | ---------------- | --------------------------------------------------------------------------------------------------------------------------------- |
-| `companies`   | one per website domain: its registration date and YC details                | 1, 3             | `by_domain`                                                                                                                       |
-| `jobBoards`   | one feed the catalog reads, usually a company's board, and its count        | 2, 3             | `by_kind_and_slug`, `by_fetchedAt`, `by_jobs`, `by_researchedAt`, `by_companyId`                                                  |
-| `jobCatalog`  | one row: how many boards the catalog has                                    | 3                | none                                                                                                                              |
-| `jobs`        | one open role from a board's feed, with its text for search and its summary | 1, 3, 4          | `by_urlKey`, `by_boardId_and_postedAt`, `by_postedAt`, `by_remote_and_postedAt`, `by_summarizedAt_and_postedAt`, search on `text` |
-| `jobTrends`   | new roles in one week for one country, place or job title                   | 2, 3             | `by_dimension_and_key_and_week`, `by_dimension_and_week_and_roles`                                                                |
-| `sourceUsage` | credits each search source used this month                                  | 3                | `by_provider_and_month`                                                                                                           |
+| Table         | Holds                                                                         | Why it's a table | Indexes                                                                                                                           |
+| ------------- | ----------------------------------------------------------------------------- | ---------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| `companies`   | one per website domain: its registration date and YC details                  | 1, 3             | `by_domain`                                                                                                                       |
+| `jobBoards`   | one feed the catalog reads, usually a company's board, and its count          | 2, 3             | `by_kind_and_slug`, `by_fetchedAt`, `by_jobs`, `by_researchedAt`, `by_companyId`                                                  |
+| `jobCatalog`  | one row: how many boards the catalog has                                      | 3                | none                                                                                                                              |
+| `jobs`        | one open role from a board's feed, with its text for search and its summary   | 1, 3, 4          | `by_urlKey`, `by_boardId_and_postedAt`, `by_postedAt`, `by_remote_and_postedAt`, `by_summarizedAt_and_postedAt`, search on `text` |
+| `jobTrends`   | new roles in one week for one country, place or job title                     | 2, 3             | `by_dimension_and_key_and_week`, `by_dimension_and_week_and_roles`                                                                |
+| `visitors`    | one browser that searched Jobs without an account: its key and allowed search | 3                | `by_key`                                                                                                                          |
+| `sourceUsage` | credits each search source used this month                                    | 3                | `by_provider_and_month`                                                                                                           |
 
 A company row holds what's true of a domain. How a board reached that domain is on the board (`companyLink`): `postings` when its postings live on that site, `name` when only a domain matching its name turned up. Anyone can open a board under a copied name, so a copycat of a known company shares the real row but keeps `name`, and never reads as posting on that site. A board with no site found has a row of its own, since a name alone can't say two boards are one company.
 

@@ -19,6 +19,7 @@ import {
   jobCatalogTable,
   jobsTable,
   jobTrendsTable,
+  visitorsTable,
 } from "./features/jobs/models"
 import {
   jobLeadsTable,
@@ -52,6 +53,7 @@ export default defineSchema({
   jobCatalog: jobCatalogTable,
   jobs: jobsTable,
   jobTrends: jobTrendsTable,
+  visitors: visitorsTable,
   sourceUsage: sourceUsageTable,
 
   loops: loopsTable,

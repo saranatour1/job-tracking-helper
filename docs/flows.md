@@ -142,7 +142,6 @@ When a data flow changes, `/privacy` changes with it.
 
 - As a new person, I want to make an account with a username and password, or Google or
   GitHub, so my search is saved.
-- As someone trying it out, I want to continue as a guest without making an account.
 - As a returning person, I want to land on my applications.
 
 **Flows**
@@ -154,11 +153,9 @@ When a data flow changes, `/privacy` changes with it.
 2. **Google or GitHub.** "Continue with Google/GitHub" starts the sign-in and returns to
    the app. Redirects only go to `SITE_URL`. Errors: "Sign-in was cancelled.", "Sign-in
    took too long. Try again."
-3. **Guest.** "Continue as guest" signs in anonymously. The sidebar shows "Guest" until
-   a name is set.
-4. **First run.** The first time you open `/pipeline`, you go to Preferences until you save them
+3. **First run.** The first time you open `/pipeline`, you go to Preferences until you save them
    or press "Skip for now".
-5. **Sign out.** From the sidebar's user menu, or Account.
+4. **Sign out.** From the sidebar's user menu, or Account.
 
 **By itself:** the first sign-in creates your `users` row
 (`internal.api.auth.createUser`); Google fills in your name and email. GitHub
@@ -168,12 +165,11 @@ in Account replaces the GitHub photo for good.
 
 **Rules:** signed-out visits to app pages go to `/sign-in`; signed-in visits to
 `/sign-in` go to `/pipeline`. Production only offers GitHub until email is set up: the
-username and password form and the Google, guest and sign-up options are hidden, `/sign-up`
-goes to `/sign-in`, and `createUser` refuses other providers, except the anonymous accounts
-[Jobs](#jobs) makes for searching. Those reach nothing but Jobs on production: `memberId` in
-`convex/lib/functions.ts` refuses them everywhere else, and the app sends them to `/sign-in`. Local
-dev's guests are the same kind of account and keep the whole app. Existing username accounts have
-no form to sign in with there.
+username and password form and the Google and sign-up options are hidden, `/sign-up`
+goes to `/sign-in`, and `createUser` refuses other providers. Guest accounts made before visitor
+keys still sign in until the Convex Auth 2 upgrade, and reach nothing but Jobs on production:
+`memberId` in `convex/lib/functions.ts` refuses them everywhere else. Existing username accounts
+have no form to sign in with there.
 
 **Files:** `src/features/auth/sign-in.tsx`, `src/routes/_auth*.tsx`,
 `src/routes/_app.tsx`, `convex/features/auth/`.
@@ -521,13 +517,15 @@ it doesn't.
    time). Add to tracker and Prepare send them to sign in (`/sign-in?redirect=`), and back to the
    role once they have; the redirect only takes a path on this site. Breadcrumbs show on the page,
    since they have no top bar.
-2. The first search or "More like this" makes an anonymous account, not the page load, so crawlers
-   don't make any. Each new search spends one of 10 a day (`api.jobs.allowSearch`, rate limit
+2. The first search or "More like this" gives this browser a random key in `localStorage`
+   (`src/features/jobs/visitor.ts`), not the page load, so crawlers don't get one, and no account
+   is made. Each new search spends one of the key's 10 a day (`api.jobs.allowSearch`, rate limit
    `anonymousSearch`); running the same one again or "Show more" doesn't. Past 10: "That's 10
-   searches today. Sign in to keep searching."
-3. Queries can't count anything, so `allowSearch` keeps the last search on the account
-   (`users.allowedSearch`), and `api.jobs.search` answers only that one. Otherwise, as with a
-   shared `/jobs?q=` link, it shows the newest roles and leaves the words in the box.
+   searches today. Sign in to keep searching." A key that isn't a UUID is refused.
+3. Queries can't count anything, so `allowSearch` keeps the key's last search (`visitors`), and
+   `api.jobs.search` answers only that one for that key. Otherwise, as with a shared `/jobs?q=`
+   link, it shows the newest roles and leaves the words in the box. The server renders without the
+   key, so a browser that has one reads Jobs again once the page loads (`src/router.tsx`).
 4. Databuddy gets `job_search`, `job_search_refused`, `job_opened`, `job_more_like_this`,
    `job_apply_link` and `job_show_more`, with the words searched for or the role and company. These
    fire for everyone on Jobs, under Databuddy's own visitor ID, never the account.
@@ -551,7 +549,8 @@ and dialogs: `_app.tsx` loads the shell only once someone signed in needs it. Si
 what anyone sees, and a member's filters, verdicts and Prepare badges arrive just after the page
 loads.
 
-**Known limits:** clearing browser storage makes a new anonymous account with 10 more searches.
+**Known limits:** clearing browser storage makes a new key with 10 more searches, and `visitors`
+rows are never swept.
 A prepared role's badge doesn't move from Preparing on its own; it changes the next time the page
 reads. Show more reads every page again, one request per page shown. A summary that fails all 3
 attempts is marked done without one (`summaryEnded`), and isn't asked for again until the role's

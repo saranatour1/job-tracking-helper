@@ -5,7 +5,7 @@ description: Launch and drive the Job Tracking Helper web app (TanStack Start on
 
 # Verify Job Tracking Helper
 
-The app is a web UI. Users sign in (on dev: username and password, guest, Google or GitHub; on production: GitHub only), then land on a board with a collapsible sidebar and a `New application` button. A brand-new account lands on Preferences first; `Skip for now` or saving there sends later visits to Applications. The backend is a Convex **cloud dev deployment** named in `.env.local` (`CONVEX_DEPLOYMENT`). There is no other surface to drive.
+The app is a web UI. Users sign in (on dev: username and password, Google or GitHub; on production: GitHub only), then land on a board with a collapsible sidebar and a `New application` button. A brand-new account lands on Preferences first; `Skip for now` or saving there sends later visits to Applications. The backend is a Convex **cloud dev deployment** named in `.env.local` (`CONVEX_DEPLOYMENT`). There is no other surface to drive.
 
 Driving uses the Claude Browser tools (`mcp__Claude_Browser__*`). The pane has its own cookies and storage, so signing in there never touches the user's own browser session.
 
@@ -63,7 +63,7 @@ These handles are stable, all from the source:
 
 | Where         | Handle                                                                                                                                                                                                                                                                                                        |
 | ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Sign-in form  | heading `Sign in` or `Create an account`; textboxes `Username` and `Password`; buttons `Sign in`, `Sign up`, `Continue as guest`, `Need an account? Sign up`, `Have an account? Sign in`; error text in `role="alert"`                                                                                        |
+| Sign-in form  | heading `Sign in` or `Create an account`; textboxes `Username` and `Password`; buttons `Sign in`, `Sign up`, `Need an account? Sign up`, `Have an account? Sign in`; error text in `role="alert"`                                                                                                             |
 | OAuth buttons | `Continue with GitHub`, and `Continue with Google` on dev only. Both fail while their variables are `disabled`                                                                                                                                                                                                |
 | Shell         | button `Toggle Sidebar` in the header (a second, `generic` match is the sidebar rail); `Cmd+B` or `Ctrl+B`; sidebar link `Applications`; the footer button `Account menu`, which opens menu items `Account` and `Sign out`; the sidebar root `[data-slot="sidebar"][data-state]` is `expanded` or `collapsed` |
 | Applications  | heading `Applications`; button `New application`, which opens a dialog with `Role`, `Company`, `Posting link` and `Notes`, and the submit button `Create application`; a board with one column per status                                                                                                     |

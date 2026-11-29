@@ -20,7 +20,7 @@ A job search app. It finds roles that fit what you asked for, fills in their app
 
   [skills/job-goals-no-account](skills/job-goals-no-account/SKILL.md) needs no shell or API key either. It sets goals and preferences, writes a brief to paste into Grok, Claude or any AI chat, and can keep a decision and report on each company. Paste it into the chat, or install it the same way.
 
-Anyone can browse Jobs and open a posting, which has its own page and link preview image. Searching without an account makes an anonymous one, limited to 10 searches a day and to Jobs.
+Anyone can browse Jobs and open a posting, which has its own page and link preview image. Searching without an account is limited to 10 searches a day.
 
 [docs/flows.md](docs/flows.md) covers every flow, and [docs/workflows.md](docs/workflows.md) covers workflows.
 
@@ -48,7 +48,7 @@ pnpm exec convex env set SITE_URL=http://localhost:3000
 pnpm exec auth
 ```
 
-Username and password sign-in and guest sign-in now work. Email, AI, Firecrawl, OAuth and deploying all need more setup, covered in [docs/development.md](docs/development.md).
+Username and password sign-in now works. Email, AI, Firecrawl, OAuth and deploying all need more setup, covered in [docs/development.md](docs/development.md).
 
 Run the checks with:
 
