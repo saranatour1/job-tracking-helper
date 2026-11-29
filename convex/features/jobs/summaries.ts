@@ -169,7 +169,7 @@ const summarize = internalAction({
     if (!job) return null
     const log = workLog("jobs.summarize", { jobId })
     const result = await generateText({
-      model: convexGateway(draftModel),
+      model: convexGateway(draftModel, { zdr: true }),
       prompt: summaryPrompt(job),
       maxOutputTokens: 400,
       providerOptions: { convexGateway: { reasoning: { enabled: false } } },

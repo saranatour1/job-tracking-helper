@@ -25,7 +25,7 @@ export const turn = async (
 
 export const judge = async (profile: Profile, job: JudgedJob) => {
   const result = await decide({
-    model: convexGateway.evaluationModel(jevModel),
+    model: convexGateway.evaluationModel(jevModel, { zdr: true }),
     state: stateOf(profile, job),
     questions: questionsOf(profile),
   })

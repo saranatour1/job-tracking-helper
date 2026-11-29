@@ -27,7 +27,7 @@ To rotate it, append a new key (`v1:...,v2:...`), run `pnpm exec convex run api/
 
 ### AI
 
-Jev and the drafts go through the Convex AI gateway. It needs no key, but it does need a paid Convex Cloud plan.
+Jev and the drafts go through the Convex AI gateway. It needs no key, but it does need a paid Convex Cloud plan. Every call passes `{ zdr: true }`, so the gateway only uses endpoints that keep no data; add it to any new `convexGateway` call.
 
 ### Finding boards
 

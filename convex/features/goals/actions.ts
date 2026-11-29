@@ -25,7 +25,7 @@ const evaluate = action({
     if (!found) throw new ConvexError("That goal isn't yours.")
     if (found.applications.length === 0) return { add: [], remove: [], judged: 0 }
     const result = await decide({
-      model: convexGateway.evaluationModel(jevModel),
+      model: convexGateway.evaluationModel(jevModel, { zdr: true }),
       state: { goal: found.goal },
       // Each application in its own question: on dev, a shared list changed 41 of 90 answers from
       // asking about each one alone, and this changed 15.

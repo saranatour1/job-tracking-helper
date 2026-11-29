@@ -12,7 +12,7 @@ export const askJev = async (
     applications.map((a, i) => [`a${i}`, `${a.company}: ${a.role}`])
   )
   const result = await decide({
-    model: convexGateway.evaluationModel(jevModel),
+    model: convexGateway.evaluationModel(jevModel, { zdr: true }),
     state: {
       email: {
         from: mail.fromName ? `${mail.fromName} <${mail.from}>` : mail.from,
