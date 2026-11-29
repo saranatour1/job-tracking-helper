@@ -1,6 +1,7 @@
 # The home page, the jobs list and job trends are open to every crawler. Each role's page and each
-# search of the list costs a render, so crawlers stay off them: /jobs/llms.txt has a snapshot,
-# and the MCP server has the rest. Everything else needs an account or a private link.
+# search of the list costs a render, so most crawlers stay off them: /jobs/llms.txt has a snapshot,
+# and the MCP server has the rest. Google and Bing may read role pages, below. Everything else
+# needs an account or a private link.
 # Content signals (contentsignals.org): search and AI answers may use the pages, training may not.
 User-agent: *
 Content-Signal: ai-train=no, search=yes, ai-input=yes
@@ -8,6 +9,32 @@ Allow: /jobs/llms.txt
 Allow: /jobs/trends
 Allow: /jobs/*/og.png
 Disallow: /jobs/
+Disallow: /jobs?
+Disallow: /account
+Disallow: /activity
+Disallow: /calendar
+Disallow: /connect
+Disallow: /contacts
+Disallow: /email
+Disallow: /goals
+Disallow: /inbox
+Disallow: /loops
+Disallow: /pipeline
+Disallow: /preferences
+Disallow: /prefilled
+Disallow: /resume
+Disallow: /sign-in
+Disallow: /sign-up
+Disallow: /views
+Disallow: /workflows
+Disallow: /_serverFn/
+
+# Google and Bing send people to a role's page, so they may read it; /sitemap-jobs.xml lists them.
+# Each role page is kept at the edge for a day, so most of their reads cost no render. A crawler
+# follows only its own group, so searches of the list and the private routes repeat here.
+User-agent: Googlebot
+User-agent: Bingbot
+Content-Signal: ai-train=no, search=yes, ai-input=yes
 Disallow: /jobs?
 Disallow: /account
 Disallow: /activity
@@ -57,3 +84,4 @@ Disallow: /workflows
 Disallow: /_serverFn/
 
 Sitemap: https://ye.saranatour.dev/sitemap.xml
+Sitemap: https://ye.saranatour.dev/sitemap-jobs.xml
