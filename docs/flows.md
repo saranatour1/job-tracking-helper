@@ -169,7 +169,7 @@ in Account replaces the GitHub photo for good.
 password is for local dev only: production hides the form and sign-up, `/sign-up` goes to
 `/sign-in`, `createUser` refuses password sign-ups, and `onPasswordSignIn` refuses password
 sign-ins, so accounts made with a password earlier can't sign in there. Guest accounts from before visitor keys can't sign in any
-more; their `users` rows are left until a cleanup removes them.
+more; `api/migrations:deleteGuests` deletes them and what they made.
 
 **Moving to Convex Auth 2:** it keeps each GitHub or Google link in that sign-in's own component,
 and doesn't know links made before it. `legacyAccounts` holds those old links, copied from the old

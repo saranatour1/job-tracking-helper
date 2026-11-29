@@ -4,8 +4,7 @@ import { useQueries } from "@/hooks/use-queries"
 
 import { api } from "@/lib/api"
 
-/** Who this is. A guest session from before visitor keys only searches Jobs, so it sees Jobs as
- * anyone does. */
+/** Who this is. */
 export const useAccess = () => {
   const { isAuthenticated, isLoading } = useConvexAuth()
   const token = useAuthToken()
@@ -19,10 +18,9 @@ export const useAccess = () => {
   const me = result instanceof Error ? undefined : result
   return {
     loading: isLoading || (isAuthenticated && me === undefined),
-    allowedSearch: me?.allowedSearch ?? null,
     /** Has a real account, so gets filters and verdicts on Jobs. */
-    member: Boolean(me && !me.anonymous),
+    member: Boolean(me),
     /** Can open the rest of the app. */
-    inApp: Boolean(me && (!me.anonymous || import.meta.env.DEV)),
+    inApp: Boolean(me),
   }
 }

@@ -1,15 +1,10 @@
 import { ConvexError, v } from "convex/values"
-import { components } from "../../_generated/api"
-import { arkMutation, authedMutation, sessionQuery } from "../../lib/functions"
-import { deleteEmail } from "../email/utils"
-import { deleteNotifications } from "../notifications/utils"
+import { arkMutation, authedMutation, authedQuery } from "../../lib/functions"
 import { logEdit } from "../activity/utils"
-import { startDelete } from "../deletes/utils"
-import { deleteResumeFile } from "../preferences/utils"
-import { removeAgents } from "../agents/utils"
+import { removeAccount } from "./utils"
 import { maxImageBytes, Profile, vMe } from "./validators"
 
-const me = sessionQuery({
+const me = authedQuery({
   args: {},
   returns: vMe,
   handler: async (ctx) => {
@@ -24,8 +19,6 @@ const me = sessionQuery({
       x: user?.x ?? "",
       imageUrl: user?.imageId ? await ctx.storage.getUrl(user.imageId) : (user?.avatarUrl ?? null),
       onboarded: user?.onboardedAt !== undefined,
-      anonymous: Boolean(user?.anonymous),
-      allowedSearch: user?.allowedSearch ?? null,
     }
   },
 })
@@ -96,15 +89,7 @@ const deleteAccount = authedMutation({
   args: {},
   returns: v.null(),
   handler: async (ctx) => {
-    const user = await ctx.db.get("users", ctx.userId)
-    if (user?.imageId) await ctx.storage.delete(user.imageId)
-    await deleteResumeFile(ctx, ctx.userId)
-    await deleteEmail(ctx, ctx.userId)
-    await deleteNotifications(ctx, ctx.userId)
-    await removeAgents(ctx, ctx.userId)
-    await ctx.runMutation(components.authUsername.public.deleteUsername, { userId: ctx.userId })
-    await ctx.db.replace("users", ctx.userId, {})
-    await startDelete(ctx, { kind: "account", userId: ctx.userId, before: Date.now() })
+    await removeAccount(ctx, ctx.userId)
     return null
   },
 })

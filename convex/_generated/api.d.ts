@@ -171,6 +171,7 @@ import type * as features_users_index from "../features/users/index.js";
 import type * as features_users_internal from "../features/users/internal.js";
 import type * as features_users_models from "../features/users/models.js";
 import type * as features_users_public from "../features/users/public.js";
+import type * as features_users_utils from "../features/users/utils.js";
 import type * as features_users_validators from "../features/users/validators.js";
 import type * as features_views_models from "../features/views/models.js";
 import type * as features_views_public from "../features/views/public.js";
@@ -369,6 +370,7 @@ declare const fullApi: ApiFromModules<{
   "features/users/internal": typeof features_users_internal;
   "features/users/models": typeof features_users_models;
   "features/users/public": typeof features_users_public;
+  "features/users/utils": typeof features_users_utils;
   "features/users/validators": typeof features_users_validators;
   "features/views/models": typeof features_views_models;
   "features/views/public": typeof features_views_public;
