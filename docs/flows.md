@@ -149,19 +149,22 @@ When a data flow changes, `/privacy` changes with it.
 1. **Username and password.** `/sign-up` or `/sign-in` posts to
    `api.auth.signUpWithUsernamePassword` or `signInWithUsernamePassword`. Errors read
    "Wrong username or password.", "That username is taken.", "Password is too common.",
-   "Too many attempts. Try again in a minute."
+   "Password needs at least 10 characters.", "Too many attempts. Try again in 30 seconds."
+   (the limits and wait come from Convex Auth).
 2. **Google or GitHub.** "Continue with Google/GitHub" starts the sign-in and returns to
    the app. Redirects only go to `SITE_URL`. Errors: "Sign-in was cancelled.", "Sign-in
-   took too long. Try again."
+   took too long. Try again." When the server refuses a sign-in, like "Sign-ups are closed", the
+   page shows its words; anything unexpected shows "Something went wrong. Try again." and is logged
+   to the browser console once (`src/features/auth/errors.ts`).
 3. **First run.** The first time you open `/pipeline`, you go to Preferences until you save them
    or press "Skip for now".
 4. **Sign out.** From the sidebar's user menu, or Account. A session also ends after 30 days
    without use, or 30 days after signing in, whichever comes first (Convex Auth's defaults).
 
 **By itself:** the first sign-in creates your `users` row
-(`internal.api.auth.createUser`); Google fills in your name and email. GitHub
-(`internal.api.auth.onGithubSignIn`) fills in your blank name, email, username and GitHub
-field, and adds your photo, once. A username someone else has is skipped. Upload or Remove
+(`internal.api.auth.createUser`); Google fills in your name, and your email if Google verified
+it. GitHub (`internal.api.auth.onGithubSignIn`) fills in your blank name, verified email, username
+and GitHub field, and adds your photo, once. A username someone else has is skipped. Upload or Remove
 in Account replaces the GitHub photo for good.
 
 **Rules:** signed-out visits to app pages go to `/sign-in`; signed-in visits to

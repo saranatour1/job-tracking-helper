@@ -102,6 +102,16 @@ describe("createUser", () => {
     })
   })
 
+  it("leaves out an email Google hasn't verified", async () => {
+    vi.stubEnv("SITE_URL", "https://ye.saranatour.dev")
+    const t = convexTest(schema, modules)
+    const unverified = { ...google, profile: { ...google.profile, emailVerified: false } }
+    const userId = await t.mutation(internal.api.auth.createUser, { method: unverified })
+    const user = await t.run((ctx) => ctx.db.get("users", userId))
+    expect(user).toMatchObject({ name: "Ada" })
+    expect(user?.email).toBeUndefined()
+  })
+
   it.each([password, google])("takes $name locally", async (method) => {
     vi.stubEnv("SITE_URL", "http://localhost:3000")
     const t = convexTest(schema, modules)
@@ -157,6 +167,12 @@ describe("onGithubSignIn", () => {
       github: "sara-natour",
       avatarUrl: profile.avatarUrl,
     })
+  })
+
+  it("leaves out an email GitHub hasn't verified", async () => {
+    const { t, userId, read } = await setup()
+    await signIn(t, userId, { emailVerified: false })
+    expect((await read())?.email).toBeUndefined()
   })
 
   it("keeps what's already there", async () => {
