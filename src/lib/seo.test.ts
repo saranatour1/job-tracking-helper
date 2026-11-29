@@ -12,6 +12,7 @@ const groups = robots.split("\n\n").map((group) => ({
 }))
 const everyone = groups.find((group) => group.agents.includes("*"))!
 const previews = groups.find((group) => group.agents.includes("Twitterbot"))!
+const searchEngines = groups.find((group) => group.agents.includes("Googlebot"))!
 const disallowed = everyone.disallowed
 const routes = Object.keys(import.meta.glob("../routes/**/*.tsx")).map((file) =>
   file.replace("../routes/", "").replace(".tsx", "")
@@ -66,5 +67,11 @@ describe("robots.txt", () => {
     expect(everyone.disallowed.slice(0, 2)).toEqual(["/jobs/", "/jobs?"])
     expect(everyone.allowed).toEqual(["/jobs/llms.txt", "/jobs/trends", "/jobs/*/og.png"])
     expect(previews.disallowed).toEqual(everyone.disallowed.slice(2))
+  })
+
+  it("lets Google and Bing read role pages, but not searches or private routes", () => {
+    expect(searchEngines.agents).toEqual(["Googlebot", "Bingbot"])
+    expect(searchEngines.disallowed).toEqual(everyone.disallowed.slice(1))
+    expect(robots).toContain("Sitemap: https://ye.saranatour.dev/sitemap-jobs.xml")
   })
 })

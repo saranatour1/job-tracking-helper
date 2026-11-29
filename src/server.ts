@@ -16,13 +16,17 @@ type Context = { waitUntil: (promise: Promise<void>) => void }
 const publicPages: [RegExp, number][] = [
   [/^\/jobs\/trends$/, 10 * 60],
   [/^\/jobs$/, 60],
+  // A day, so Googlebot mostly gets the cached copy: slow renders shrink its crawl budget.
   [/^\/jobs\/[^/]+$/, 24 * 60 * 60],
 ]
 
 // Crawlers were 94% of requests, nearly all on role pages, and each one costs a render.
 // robots.txt keeps them off, and this refuses the ones that ask anyway. Link previews still get
-// the page, since they read its head.
+// the page, since they read its head, and so do Google and Bing, which send people to it. The
+// Cloudflare rule challenges any request not from a verified bot, so a scraper can't pass by
+// claiming to be Googlebot.
 const crawler = /bot|crawl|spider|anthropic-ai|meta-externalagent/i
+const searchEngine = /Googlebot|bingbot/i
 const preview =
   /Slackbot|Twitterbot|Discordbot|LinkedInBot|TelegramBot|facebookexternalhit|WhatsApp/i
 const rolePage = /^\/jobs\/(?!trends$)[^/]+$/
@@ -49,12 +53,19 @@ const route = (request: Request, env?: Env, ctx?: Context) => {
     return import("@/features/jobs/llms").then((l) => l.trendsLlms(request, ctx))
   if (reading && pathname === "/jobs/llms.txt")
     return import("@/features/jobs/llms").then((l) => l.jobsLlms(request, ctx))
+  if (reading && pathname === "/sitemap-jobs.xml")
+    return import("@/features/jobs/sitemap").then((s) => s.jobsSitemap(request, ctx))
   const company = reading ? /^\/jobs\/logo\/([^/]+)$/.exec(pathname) : null
   if (company) return import("@/features/jobs/logo").then((l) => l.logo(request, company[1]!, ctx))
   // wrangler.jsonc runs the Worker first for .txt files, so reads of llms.txt get recorded.
   if (env && pathname.endsWith(".txt")) return env.ASSETS.fetch(request)
   const agent = request.headers.get("user-agent") ?? ""
-  if (rolePage.test(pathname) && crawler.test(agent) && !preview.test(agent))
+  if (
+    rolePage.test(pathname) &&
+    crawler.test(agent) &&
+    !preview.test(agent) &&
+    !searchEngine.test(agent)
+  )
     return new Response(`Role pages aren't for crawlers. Read ${site.url}/jobs/llms.txt.`, {
       status: 403,
     })

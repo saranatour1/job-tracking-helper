@@ -54,7 +54,7 @@ describe("server entry", () => {
     expect(await response.text()).toBe("app")
   })
 
-  it("refuses a role page to crawlers, but not link previews or the rest of /jobs", async () => {
+  it("refuses a role page to crawlers, but not search engines, link previews or the rest of /jobs", async () => {
     const as = (agent: string) => (path: string) =>
       new Request(`https://ye.saranatour.dev${path}`, { headers: { "user-agent": agent } })
     const asBot = as("GPTBot/1.2")
@@ -62,6 +62,10 @@ describe("server entry", () => {
     expect((await server.fetch(asBot(role), env, ctx)).status).toBe(403)
     expect((await server.fetch(as("SemrushBot/7~bl")(role), env, ctx)).status).toBe(403)
     expect(await (await server.fetch(as("Twitterbot/1.0")(role), env, ctx)).text()).toBe("app")
+    const googlebot = "Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)"
+    expect(await (await server.fetch(as(googlebot)(role), env, ctx)).text()).toBe("app")
+    const bingbot = "Mozilla/5.0 (compatible; bingbot/2.0; +http://www.bing.com/bingbot.htm)"
+    expect(await (await server.fetch(as(bingbot)(role), env, ctx)).text()).toBe("app")
     expect(await (await server.fetch(asBot("/jobs/trends"), env, ctx)).text()).toBe("app")
     expect(await (await server.fetch(asBot("/jobs"), env, ctx)).text()).toBe("app")
     expect(await (await server.fetch(get("/jobs/engineer-acme-kn7"), env, ctx)).text()).toBe("app")
