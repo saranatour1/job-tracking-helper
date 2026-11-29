@@ -11,6 +11,7 @@ import notificationsSchema from "../../components/notifications/schema"
 import schema from "../../schema"
 import { deleteApplication } from "../applications/utils"
 import { prepareFits } from "./utils"
+import { asUser } from "../../lib/auth.testing"
 
 const modules = import.meta.glob([
   "../../**/*.ts",
@@ -70,7 +71,7 @@ const setup = async () => {
     })
     return { userId, jobId, fieldId }
   })
-  const as = t.withIdentity({ subject: userId })
+  const as = await asUser(t, userId)
   const prepared = async (fields: Parameters<typeof field>[0][] = []) => {
     const id = await as.mutation(api.api.prefilled.prepare, { jobId })
     await t.mutation(internal.api.prefilled.savePrepared, {
@@ -369,7 +370,7 @@ describe("applying with you there", () => {
     expect(row).not.toHaveProperty("liveUrl")
     expect(row).not.toHaveProperty("scrapeId")
     const otherId = await s.t.run((ctx) => ctx.db.insert("users", { name: "Other" }))
-    const other = s.t.withIdentity({ subject: otherId })
+    const other = await asUser(s.t, otherId)
     expect(await other.query(api.api.prefilled.get, { id })).toBeNull()
     await expect(other.mutation(api.api.prefilled.dismiss, { id })).rejects.toThrow(
       "That isn't yours."

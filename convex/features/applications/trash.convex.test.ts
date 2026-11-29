@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test"
 
 import { api, internal } from "../../_generated/api"
 import schema from "../../schema"
+import { asUser } from "../../lib/auth.testing"
 
 const modules = import.meta.glob([
   "../../**/*.ts",
@@ -28,7 +29,7 @@ const setup = async () => {
   const t = convexTest(schema, modules)
   batchWorker.register(t)
   const userId = await t.run((ctx) => ctx.db.insert("users", { name: "Sam" }))
-  const as = t.withIdentity({ subject: userId })
+  const as = await asUser(t, userId)
   const add = (company: string) =>
     t.run((ctx) =>
       ctx.db.insert("applications", {
@@ -228,7 +229,7 @@ describe("archive and trash", () => {
     const id = await add("Acme")
     const other = await t.run((ctx) => ctx.db.insert("users", { name: "Alex" }))
     await expect(
-      t.withIdentity({ subject: other }).mutation(api.api.applications.trash, { id })
+      (await asUser(t, other)).mutation(api.api.applications.trash, { id })
     ).rejects.toThrow("That application isn't yours.")
   })
 })

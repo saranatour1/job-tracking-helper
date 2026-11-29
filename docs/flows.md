@@ -155,7 +155,8 @@ When a data flow changes, `/privacy` changes with it.
    took too long. Try again."
 3. **First run.** The first time you open `/pipeline`, you go to Preferences until you save them
    or press "Skip for now".
-4. **Sign out.** From the sidebar's user menu, or Account.
+4. **Sign out.** From the sidebar's user menu, or Account. A session also ends after 30 days
+   without use, or 30 days after signing in, whichever comes first (Convex Auth's defaults).
 
 **By itself:** the first sign-in creates your `users` row
 (`internal.api.auth.createUser`); Google fills in your name and email. GitHub
@@ -166,10 +167,14 @@ in Account replaces the GitHub photo for good.
 **Rules:** signed-out visits to app pages go to `/sign-in`; signed-in visits to
 `/sign-in` go to `/pipeline`. Production only offers GitHub until email is set up: the
 username and password form and the Google and sign-up options are hidden, `/sign-up`
-goes to `/sign-in`, and `createUser` refuses other providers. Guest accounts made before visitor
-keys still sign in until the Convex Auth 2 upgrade, and reach nothing but Jobs on production:
-`memberId` in `convex/lib/functions.ts` refuses them everywhere else. Existing username accounts
-have no form to sign in with there.
+goes to `/sign-in`, and `createUser` refuses other providers. Existing username accounts
+have no form to sign in with there. Guest accounts from before visitor keys can't sign in any
+more; their `users` rows are left until a cleanup removes them.
+
+**Moving to Convex Auth 2:** it keeps each GitHub or Google link in that sign-in's own component,
+and doesn't know links made before it. `legacyAccounts` holds those old links, copied from the old
+`auth/accounts` table, so a returning user's first sign-in gets their old account back
+(`createUser`) instead of an empty one.
 
 **Files:** `src/features/auth/sign-in.tsx`, `src/routes/_auth*.tsx`,
 `src/routes/_app.tsx`, `convex/features/auth/`.
@@ -1188,4 +1193,4 @@ describe it in a sentence and let Jev draft it. The full story is in
   afterwards is refused.
 - Deleting an account doesn't stop a loop run that's in progress; it finds nothing to
   save and stops.
-- A guest with no Calendar time zone gets workflow calendar events in UTC.
+- Someone with no Calendar time zone gets workflow calendar events in UTC.

@@ -7,14 +7,14 @@ import { vCreateUserArgs, vGithubSignInArgs } from "./validators"
 const createUser = internalMutation({
   args: vCreateUserArgs,
   returns: v.id("users"),
-  handler: async (ctx, { provider }) => {
+  handler: async (ctx, { method }) => {
     // Someone who signed in before Convex Auth 2 gets their account back on their first 2.x
     // sign-in, which comes here because the new OAuth tables don't know them yet.
-    if (provider.name === "github" || provider.name === "google") {
+    if (method.name === "github" || method.name === "google") {
       const legacy = await ctx.db
         .query("legacyAccounts")
         .withIndex("by_provider_and_providerAccountId", (q) =>
-          q.eq("provider", provider.name).eq("providerAccountId", provider.profile.id)
+          q.eq("provider", method.name).eq("providerAccountId", method.profile.id)
         )
         .unique()
       if (legacy) {
@@ -22,25 +22,16 @@ const createUser = internalMutation({
         if (await ctx.db.get("users", legacy.userId)) return legacy.userId
       }
     }
-    // Production takes new accounts only from GitHub until email is set up, and anonymous ones
-    // for searching Jobs, which memberId keeps out of everything else.
-    if (
-      !env.SITE_URL.startsWith("http://localhost") &&
-      provider.name !== "github" &&
-      provider.name !== "anonymous"
-    ) {
+    // Production takes new accounts only from GitHub until email is set up.
+    if (!env.SITE_URL.startsWith("http://localhost") && method.name !== "github") {
       throw new ConvexError("Sign-ups are closed")
     }
     const userId = await ctx.db.insert(
       "users",
-      provider.name === "google"
-        ? { name: provider.profile.name, email: provider.profile.email }
-        : provider.name === "anonymous"
-          ? { anonymous: true }
-          : {}
+      method.name === "google" ? { name: method.profile.name, email: method.profile.email } : {}
     )
     const log = workLog("account.joined", { userId })
-    log.set({ provider: provider.name, outcome: "joined" })
+    log.set({ provider: method.name, outcome: "joined" })
     log.emit()
     return userId
   },
@@ -51,7 +42,7 @@ const createUser = internalMutation({
 const onGithubSignIn = internalMutation({
   args: vGithubSignInArgs,
   returns: v.null(),
-  handler: async (ctx, { provider: { profile }, userId }) => {
+  handler: async (ctx, { method: { profile }, userId }) => {
     const user = await ctx.db.get("users", userId)
     if (!user || user.githubImportedAt) return null
     const { login, name, email, avatarUrl } = profile

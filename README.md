@@ -41,11 +41,10 @@ vp install
 vp run dev
 ```
 
-The app opens at http://localhost:3000, with Convex running alongside it. The first run asks you to log in to Convex and pick a project. Then set these once:
+The app opens at http://localhost:3000, with Convex running alongside it. The first run asks you to log in to Convex and pick a project. Then set this once:
 
 ```bash
 pnpm exec convex env set SITE_URL=http://localhost:3000
-pnpm exec auth
 ```
 
 Username and password sign-in now works. Email, AI, Firecrawl, OAuth and deploying all need more setup, covered in [docs/development.md](docs/development.md).

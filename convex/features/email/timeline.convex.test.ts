@@ -9,6 +9,7 @@ import { seal } from "../../lib/secrets"
 import schema from "../../schema"
 import { aad, keys, syncMailSummary } from "./utils"
 import { maxUnsortedCount } from "./validators"
+import { asUser } from "../../lib/auth.testing"
 
 const modules = import.meta.glob([
   "../../**/*.ts",
@@ -23,7 +24,7 @@ const setup = async () => {
   const k = await keys()
   const note = (fields: object = {}) =>
     seal(k, JSON.stringify({ from: "a", subject: "s", ...fields }), aad.email(userId))
-  return { t, userId, note, as: t.withIdentity({ subject: userId }) }
+  return { t, userId, note, as: await asUser(t, userId) }
 }
 
 const applicationOf = (userId: Id<"users">) => ({
@@ -74,7 +75,7 @@ describe("the mail timeline", () => {
         box: "inbox",
       })
     })
-    const events = await t.withIdentity({ subject: userId }).query(api.api.email.timeline, {})
+    const events = await (await asUser(t, userId)).query(api.api.email.timeline, {})
     expect(events).toHaveLength(300)
     expect(events[0]?.at).toBe(1000)
   })
@@ -185,9 +186,7 @@ describe("an application's mail", () => {
       })
       return applicationId
     })
-    const other = t.withIdentity({
-      subject: await t.run((ctx) => ctx.db.insert("users", { name: "Ada" })),
-    })
+    const other = await asUser(t, await t.run((ctx) => ctx.db.insert("users", { name: "Ada" })))
     const { page } = await other.query(api.api.email.forApplication, {
       applicationId,
       paginationOpts: first,

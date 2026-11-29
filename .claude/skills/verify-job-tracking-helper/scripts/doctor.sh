@@ -29,12 +29,12 @@ else
 fi
 
 names=$(pnpm exec convex env list 2>/dev/null | cut -d= -f1)
-for n in SITE_URL AUTH_PRIVATE_KEY AUTH_JWKS; do
+for n in SITE_URL; do
   if printf '%s\n' "$names" | grep -qx "$n"; then ok "env $n is set"; else bad "env $n is missing"; fi
 done
 
-if pnpm exec convex function-spec 2>/dev/null | grep -q 'auth.js:signInAnonymously"'; then
-  ok "deployment serves auth:signInAnonymously"
+if pnpm exec convex function-spec 2>/dev/null | grep -q 'auth.js:signInWithUsernamePassword"'; then
+  ok "deployment serves auth:signInWithUsernamePassword"
 else
   bad "deployment lacks the auth functions; wait for 'Convex functions ready!'"
 fi

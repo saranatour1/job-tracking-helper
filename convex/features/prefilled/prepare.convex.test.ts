@@ -28,6 +28,7 @@ import notificationsSchema from "../../components/notifications/schema"
 import { seal } from "../../lib/secrets"
 import schema from "../../schema"
 import { aad, keys } from "../email/utils"
+import { asUser } from "../../lib/auth.testing"
 
 const modules = import.meta.glob([
   "../../**/*.ts",
@@ -94,7 +95,7 @@ const setup = async () => {
     })
     return { userId, jobId }
   })
-  const as = t.withIdentity({ subject: userId })
+  const as = await asUser(t, userId)
   const id = await as.mutation(api.api.prefilled.prepare, { jobId })
   const row = async () => (await as.query(api.api.prefilled.get, { id }))!.prefill
   return { t, as, id, row }
@@ -358,9 +359,10 @@ describe("sending an answer to the open browser", () => {
     ).rejects.toThrow("can't find that question")
     const other = await t.run((ctx) => ctx.db.insert("users", { name: "Other" }))
     await expect(
-      t
-        .withIdentity({ subject: other })
-        .action(api.api.prefilledActions.sendToForm, { id, question: "Why us?" })
+      (await asUser(t, other)).action(api.api.prefilledActions.sendToForm, {
+        id,
+        question: "Why us?",
+      })
     ).rejects.toThrow("That isn't yours.")
   })
 

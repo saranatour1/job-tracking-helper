@@ -6,6 +6,7 @@ import { describe, expect, it } from "vite-plus/test"
 import { api } from "../../_generated/api"
 import schema from "../../schema"
 import { maxEvents } from "./validators"
+import { asUser } from "../../lib/auth.testing"
 
 const modules = import.meta.glob([
   "../../**/*.ts",
@@ -16,7 +17,7 @@ const modules = import.meta.glob([
 const setup = async () => {
   const t = convexTest(schema, modules)
   const userId = await t.run((ctx) => ctx.db.insert("users", { name: "Sam" }))
-  return t.withIdentity({ subject: userId })
+  return await asUser(t, userId)
 }
 
 const event = {
@@ -121,7 +122,7 @@ describe("a date range", () => {
   it("has the same rows at the limit as without one, for what's in it", async () => {
     const t = convexTest(schema, modules)
     const userId = await t.run((ctx) => ctx.db.insert("users", { name: "Sam" }))
-    const as = t.withIdentity({ subject: userId })
+    const as = await asUser(t, userId)
     await t.run(async (ctx) => {
       for (let n = 0; n < maxEvents; n++)
         await ctx.db.insert("calendarEvents", {

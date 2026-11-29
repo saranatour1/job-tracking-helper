@@ -2,19 +2,14 @@ import { v } from "convex/values"
 import { vGoogleProfile } from "@convex-dev/auth/methods/google/server"
 import { vGithubProfile } from "@convex-dev/auth/methods/github/server"
 
-const vGithubProvider = v.object({
-  name: v.literal("github"),
-  accountId: v.string(),
-  profile: vGithubProfile,
-})
+const vGithubMethod = v.object({ name: v.literal("github"), profile: vGithubProfile })
 
 export const vCreateUserArgs = {
-  provider: v.union(
-    v.object({ name: v.literal("password"), accountId: v.string(), profile: v.object({}) }),
-    v.object({ name: v.literal("anonymous"), accountId: v.string(), profile: v.object({}) }),
-    v.object({ name: v.literal("google"), accountId: v.string(), profile: vGoogleProfile }),
-    vGithubProvider
+  method: v.union(
+    v.object({ name: v.literal("usernamePassword"), profile: v.object({}) }),
+    v.object({ name: v.literal("google"), profile: vGoogleProfile }),
+    vGithubMethod
   ),
 }
 
-export const vGithubSignInArgs = { provider: vGithubProvider, userId: v.id("users") }
+export const vGithubSignInArgs = { method: vGithubMethod, userId: v.id("users") }

@@ -1,6 +1,5 @@
 // @vitest-environment edge-runtime
 /// <reference types="vite/client" />
-import rateLimiter from "@convex-dev/rate-limiter/test"
 import { convexTest } from "convex-test"
 import type { Infer } from "convex/values"
 import { describe, expect, it, vi } from "vite-plus/test"
@@ -10,49 +9,20 @@ import type { Doc, Id } from "../../_generated/dataModel"
 import schema from "../../schema"
 import { Profile } from "../users/validators"
 import { vCreateUserArgs } from "./validators"
+import { asUser } from "../../lib/auth.testing"
 
 const modules = import.meta.glob(["../../**/*.ts", "!../../**/*.test.ts"])
 
-type Provider = Infer<typeof vCreateUserArgs.provider>
+type Method = Infer<typeof vCreateUserArgs.method>
 
-const closed: Provider[] = [
-  { name: "password", accountId: "a", profile: {} },
-  { name: "google", accountId: "a", profile: { id: "1", emailVerified: true } },
+const closed: Method[] = [
+  { name: "usernamePassword", profile: {} },
+  { name: "google", profile: { id: "1", emailVerified: true } },
 ]
-const anonymous: Provider = { name: "anonymous", accountId: "a", profile: {} }
-const github: Provider = {
-  name: "github",
-  accountId: "a",
-  profile: { id: "1", login: "a", emailVerified: true },
-}
+const github: Method = { name: "github", profile: { id: "1", login: "a", emailVerified: true } }
 
 const count = (t: ReturnType<typeof convexTest>) =>
   t.run(async (ctx) => (await ctx.db.query("users").take(5)).length)
-
-describe("anonymous accounts on production", () => {
-  const visitor = async () => {
-    vi.stubEnv("SITE_URL", "https://ye.saranatour.dev")
-    const t = convexTest(schema, modules)
-    rateLimiter.register(t)
-    const userId = await t.mutation(internal.api.auth.createUser, { provider: anonymous })
-    return { t, as: t.withIdentity({ subject: userId }) }
-  }
-
-  it("can be made, and know what they are", async () => {
-    const { as } = await visitor()
-    expect(await as.query(api.api.users.me, {})).toMatchObject({
-      anonymous: true,
-      allowedSearch: null,
-    })
-  })
-
-  it("can't reach the app: not its queries, mutations or actions", async () => {
-    const { as } = await visitor()
-    await expect(as.query(api.api.prefilled.list, {})).rejects.toThrow("Not signed in")
-    await expect(as.mutation(api.api.users.deleteAccount, {})).rejects.toThrow("Not signed in")
-    await expect(as.action(api.api.resume.review, {})).rejects.toThrow("Not signed in")
-  })
-})
 
 describe("returning OAuth users", () => {
   it("get their old account back", async () => {
@@ -63,7 +33,7 @@ describe("returning OAuth users", () => {
       await ctx.db.insert("legacyAccounts", { provider: "github", providerAccountId: "1", userId })
       return userId
     })
-    expect(await t.mutation(internal.api.auth.createUser, { provider: github })).toBe(userId)
+    expect(await t.mutation(internal.api.auth.createUser, { method: github })).toBe(userId)
     expect(await count(t)).toBe(1)
     expect(await t.run((ctx) => ctx.db.query("legacyAccounts").take(1))).toEqual([])
   })
@@ -76,17 +46,17 @@ describe("returning OAuth users", () => {
       await ctx.db.insert("legacyAccounts", { provider: "github", providerAccountId: "1", userId })
       await ctx.db.delete("users", userId)
     })
-    const fresh = await t.mutation(internal.api.auth.createUser, { provider: github })
+    const fresh = await t.mutation(internal.api.auth.createUser, { method: github })
     expect(await t.run((ctx) => ctx.db.get("users", fresh))).not.toBeNull()
     expect(await t.run((ctx) => ctx.db.query("legacyAccounts").take(1))).toEqual([])
   })
 })
 
 describe("createUser", () => {
-  it.each(closed)("refuses $name on production without making a user", async (provider) => {
+  it.each(closed)("refuses $name on production without making a user", async (method) => {
     vi.stubEnv("SITE_URL", "https://ye.saranatour.dev")
     const t = convexTest(schema, modules)
-    await expect(t.mutation(internal.api.auth.createUser, { provider })).rejects.toThrow(
+    await expect(t.mutation(internal.api.auth.createUser, { method })).rejects.toThrow(
       "Sign-ups are closed"
     )
     expect(await count(t)).toBe(0)
@@ -95,14 +65,14 @@ describe("createUser", () => {
   it("takes GitHub on production", async () => {
     vi.stubEnv("SITE_URL", "https://ye.saranatour.dev")
     const t = convexTest(schema, modules)
-    await t.mutation(internal.api.auth.createUser, { provider: github })
+    await t.mutation(internal.api.auth.createUser, { method: github })
     expect(await count(t)).toBe(1)
   })
 
-  it.each(closed)("takes $name locally", async (provider) => {
+  it.each(closed)("takes $name locally", async (method) => {
     vi.stubEnv("SITE_URL", "http://localhost:3000")
     const t = convexTest(schema, modules)
-    await t.mutation(internal.api.auth.createUser, { provider })
+    await t.mutation(internal.api.auth.createUser, { method })
     expect(await count(t)).toBe(1)
   })
 })
@@ -135,7 +105,7 @@ describe("onGithubSignIn", () => {
   ) =>
     t.mutation(internal.api.auth.onGithubSignIn, {
       userId,
-      provider: { name: "github", accountId: "1", profile: { ...profile, ...overrides } },
+      method: { name: "github", profile: { ...profile, ...overrides } },
     })
   const setup = async (fields: Partial<Doc<"users">> = {}) => {
     const t = convexTest(schema, modules)
@@ -192,7 +162,7 @@ describe("onGithubSignIn", () => {
   it("shows the GitHub photo until it's removed", async () => {
     const { t, userId } = await setup()
     await signIn(t, userId)
-    const as = t.withIdentity({ subject: userId })
+    const as = await asUser(t, userId)
     expect((await as.query(api.api.users.me, {})).imageUrl).toBe(profile.avatarUrl)
     await as.mutation(api.api.users.setImage, {})
     expect((await as.query(api.api.users.me, {})).imageUrl).toBeNull()

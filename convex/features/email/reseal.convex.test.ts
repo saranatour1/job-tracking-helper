@@ -12,6 +12,7 @@ import schema from "../../schema"
 import { contactAad } from "../contacts/internal"
 import { draftAad } from "../mailbox/utils"
 import { aad } from "./utils"
+import { asUser } from "../../lib/auth.testing"
 
 const everyone = { paginationOpts: { numItems: 100, cursor: null } }
 
@@ -107,7 +108,7 @@ const setup = async () => {
     })
     return { userId, noteBefore }
   })
-  return { t, as: t.withIdentity({ subject: userId }), noteBefore }
+  return { t, as: await asUser(t, userId), noteBefore }
 }
 
 const first = { numItems: 25, cursor: null }

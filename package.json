@@ -17,7 +17,7 @@
     "@cf-wasm/og": "^0.5.0",
     "@convex-dev/aggregate": "^0.3.4",
     "@convex-dev/ai-sdk-provider": "^0.3.0",
-    "@convex-dev/auth": "2.0.0-beta.0",
+    "@convex-dev/auth": "2.1.0",
     "@convex-dev/batch-worker": "^0.3.6",
     "@convex-dev/mcp": "0.1.0-alpha.7",
     "@convex-dev/rate-limiter": "^0.4.2",

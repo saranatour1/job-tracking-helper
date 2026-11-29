@@ -48,9 +48,7 @@ const search = query({
   handler: async (ctx, { visitor, ...args }) => {
     const userId = await getAuthUserId(ctx)
     const user = userId && (await ctx.db.get("users", userId))
-    // shortcut: user.allowedSearch serves guest sessions from before visitor keys, until the
-    // Convex Auth 2 upgrade signs them out. Drop it then.
-    const allowed = visitor ? (await visitorOf(ctx, visitor))?.allowedSearch : user?.allowedSearch
+    const allowed = visitor ? (await visitorOf(ctx, visitor))?.allowedSearch : undefined
     const found =
       user && !user.anonymous
         ? await searchJobs(ctx, user._id, args)

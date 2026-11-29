@@ -15,7 +15,11 @@ import { themeScript } from "@/features/shell/theme"
 import { site } from "@/lib/seo"
 import appCss from "@/styles.css?url"
 
-const authApi = { refreshSession: api.auth.refreshSession, signOut: api.auth.signOut }
+const authApi = {
+  refreshSession: api.auth.refreshSession,
+  signOut: api.auth.signOut,
+  isAuthenticated: api.auth.isAuthenticated,
+}
 const queryCacheMs = 60 * 60 * 1000
 
 const RootDocument = ({ children }: { children: React.ReactNode }) => {

@@ -5,6 +5,7 @@ import { describe, expect, it } from "vite-plus/test"
 
 import { api } from "../../_generated/api"
 import schema from "../../schema"
+import { asUser } from "../../lib/auth.testing"
 
 const modules = import.meta.glob([
   "../../**/*.ts",
@@ -15,7 +16,7 @@ const modules = import.meta.glob([
 const setup = async () => {
   const t = convexTest(schema, modules)
   const userId = await t.run((ctx) => ctx.db.insert("users", { name: "Sam" }))
-  return t.withIdentity({ subject: userId })
+  return await asUser(t, userId)
 }
 
 const view = { name: "Remote", description: "", filters: { status: ["saved"] } }
