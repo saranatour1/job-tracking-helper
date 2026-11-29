@@ -13,3 +13,8 @@ export const vCreateUserArgs = {
 }
 
 export const vGithubSignInArgs = { method: vGithubMethod, userId: v.id("users") }
+
+export const vPasswordSignInArgs = {
+  method: v.object({ name: v.literal("usernamePassword"), profile: v.object({}) }),
+  userId: v.id("users"),
+}

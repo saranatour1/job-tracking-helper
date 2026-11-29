@@ -15,10 +15,11 @@ const modules = import.meta.glob(["../../**/*.ts", "!../../**/*.test.ts"])
 
 type Method = Infer<typeof vCreateUserArgs.method>
 
-const closed: Method[] = [
-  { name: "usernamePassword", profile: {} },
-  { name: "google", profile: { id: "1", emailVerified: true } },
-]
+const password: Method = { name: "usernamePassword", profile: {} }
+const google: Method = {
+  name: "google",
+  profile: { id: "1", emailVerified: true, name: "Ada", email: "ada@example.com" },
+}
 const github: Method = { name: "github", profile: { id: "1", login: "a", emailVerified: true } }
 
 const count = (t: ReturnType<typeof convexTest>) =>
@@ -52,24 +53,56 @@ describe("returning OAuth users", () => {
   })
 })
 
+describe("password sign-in", () => {
+  const signIn = async (siteUrl: string) => {
+    vi.stubEnv("SITE_URL", siteUrl)
+    const t = convexTest(schema, modules)
+    const userId = await t.run((ctx) => ctx.db.insert("users", {}))
+    return t.mutation(internal.api.auth.onPasswordSignIn, {
+      method: { name: "usernamePassword", profile: {} },
+      userId,
+    })
+  }
+
+  it("is refused on production, for accounts that already exist too", async () => {
+    await expect(signIn("https://ye.saranatour.dev")).rejects.toThrow(
+      "Password sign-in is only for local development"
+    )
+  })
+
+  it("works locally", async () => {
+    expect(await signIn("http://localhost:3000")).toBeNull()
+  })
+})
+
 describe("createUser", () => {
-  it.each(closed)("refuses $name on production without making a user", async (method) => {
+  it("refuses a password sign-up on production without making a user", async () => {
     vi.stubEnv("SITE_URL", "https://ye.saranatour.dev")
     const t = convexTest(schema, modules)
-    await expect(t.mutation(internal.api.auth.createUser, { method })).rejects.toThrow(
+    await expect(t.mutation(internal.api.auth.createUser, { method: password })).rejects.toThrow(
       "Sign-ups are closed"
     )
     expect(await count(t)).toBe(0)
   })
 
-  it("takes GitHub on production", async () => {
+  it.each([github, google])("takes $name on production", async (method) => {
     vi.stubEnv("SITE_URL", "https://ye.saranatour.dev")
     const t = convexTest(schema, modules)
-    await t.mutation(internal.api.auth.createUser, { method: github })
+    await t.mutation(internal.api.auth.createUser, { method })
     expect(await count(t)).toBe(1)
   })
 
-  it.each(closed)("takes $name locally", async (method) => {
+  it("fills a Google account's name and email", async () => {
+    vi.stubEnv("SITE_URL", "https://ye.saranatour.dev")
+    const t = convexTest(schema, modules)
+    const userId = await t.mutation(internal.api.auth.createUser, { method: google })
+    expect(await t.run((ctx) => ctx.db.get("users", userId))).toMatchObject({
+      name: "Ada",
+      email: "ada@example.com",
+    })
+  })
+
+  it.each([password, google])("takes $name locally", async (method) => {
     vi.stubEnv("SITE_URL", "http://localhost:3000")
     const t = convexTest(schema, modules)
     await t.mutation(internal.api.auth.createUser, { method })

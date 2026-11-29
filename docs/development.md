@@ -6,16 +6,16 @@ What you need past the first run in the [README](../README.md#how-to-run): envir
 
 These all live in the Convex env, declared in `convex/convex.config.ts`.
 
-| Variable                                                   | Needed for                                                                                     |
-| ---------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
-| `SITE_URL`                                                 | Required. Sign-in only redirects here, and agents are sent to `/connect` on it                 |
-| `AUTH_GOOGLE_CLIENT_ID`, `AUTH_GOOGLE_CLIENT_SECRET`       | Required by Convex. On dev, `scripts/dev.sh` sets any that are missing to `disabled`           |
-| `AUTH_GITHUB_CLIENT_ID`, `AUTH_GITHUB_CLIENT_SECRET`       | Required by Convex, the same way. Production needs real ones, since GitHub is its only sign-in |
-| `SECRETS_KEYS`                                             | Email. Without it, email features say so                                                       |
-| `FIRECRAWL_API_KEY`                                        | Prefilled applications, reading pasted links, and finding new boards                           |
-| `CONTEXT_DEV_API_KEY`                                      | Another way for loops to find new boards                                                       |
-| `FIRECRAWL_MONTHLY_CREDITS`, `CONTEXT_DEV_MONTHLY_CREDITS` | Your plan's credits, if they differ from the free plans' 500 and 1,000                         |
-| `WEB_BOT_AUTH_KEY`                                         | Signing job feed requests. Without it they go unsigned and the key directory is empty          |
+| Variable                                                   | Needed for                                                                                                       |
+| ---------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| `SITE_URL`                                                 | Required. Sign-in only redirects here, and agents are sent to `/connect` on it                                   |
+| `AUTH_GOOGLE_CLIENT_ID`, `AUTH_GOOGLE_CLIENT_SECRET`       | Required by Convex. On dev, `scripts/dev.sh` sets any that are missing to `disabled`. Production needs real ones |
+| `AUTH_GITHUB_CLIENT_ID`, `AUTH_GITHUB_CLIENT_SECRET`       | Required by Convex, the same way. Production needs real ones                                                     |
+| `SECRETS_KEYS`                                             | Email. Without it, email features say so                                                                         |
+| `FIRECRAWL_API_KEY`                                        | Prefilled applications, reading pasted links, and finding new boards                                             |
+| `CONTEXT_DEV_API_KEY`                                      | Another way for loops to find new boards                                                                         |
+| `FIRECRAWL_MONTHLY_CREDITS`, `CONTEXT_DEV_MONTHLY_CREDITS` | Your plan's credits, if they differ from the free plans' 500 and 1,000                                           |
+| `WEB_BOT_AUTH_KEY`                                         | Signing job feed requests. Without it they go unsigned and the key directory is empty                            |
 
 ### Email
 
@@ -37,7 +37,7 @@ With neither `FIRECRAWL_API_KEY` nor `CONTEXT_DEV_API_KEY`, loops only judge rol
 
 Add an item called `job-tracking-helper` to your Private vault in 1Password, with fields `AUTH_GOOGLE_CLIENT_ID`, `AUTH_GOOGLE_CLIENT_SECRET`, `AUTH_GITHUB_CLIENT_ID` and `AUTH_GITHUB_CLIENT_SECRET`. Then run `vp run secrets:push`. Set `OP_VAULT` to use another vault.
 
-Dev shows both buttons. Production only shows GitHub.
+Both dev and production show both buttons; username and password works on local dev only. Each provider sends people back to `/oauth/<provider>/callback` on the deployment's Convex site, so add these as redirect URIs: in the Google OAuth client, `https://acrobatic-tiger-342.eu-west-1.convex.site/oauth/google/callback` for production and `https://<dev deployment>.convex.site/oauth/google/callback` for dev, and the same with `github` in the GitHub OAuth app.
 
 ### Agent discovery
 

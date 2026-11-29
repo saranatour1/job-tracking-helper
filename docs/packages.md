@@ -19,7 +19,7 @@ Every direct dependency in `package.json`, 44 runtime and 15 dev, and why it's h
 
 | Package                       | Why                                                                                                                                                                                         |
 | ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `@convex-dev/auth`            | Username and password, Google and GitHub sign-in. The deployment issues its sign-in tokens.                                                                                                 |
+| `@convex-dev/auth`            | Google and GitHub sign-in, and username and password on local dev. The deployment issues its sign-in tokens.                                                                                |
 | `@convex-dev/workflow`        | Runs people's workflows as durable steps through `WorkflowManager`.                                                                                                                         |
 | `@convex-dev/workpool`        | Three queues with different rules. `readPool` runs 8 at once with 3 tries. `applyPool` runs 2 at once and never retries. `catalogPool` runs one mutation at a time, for the catalog totals. |
 | `@convex-dev/batch-worker`    | Big deletes, judged-job cleanup and counting job trends, which won't fit in one mutation.                                                                                                   |

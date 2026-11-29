@@ -165,10 +165,10 @@ field, and adds your photo, once. A username someone else has is skipped. Upload
 in Account replaces the GitHub photo for good.
 
 **Rules:** signed-out visits to app pages go to `/sign-in`; signed-in visits to
-`/sign-in` go to `/pipeline`. Production only offers GitHub until email is set up: the
-username and password form and the Google and sign-up options are hidden, `/sign-up`
-goes to `/sign-in`, and `createUser` refuses other providers. Existing username accounts
-have no form to sign in with there. Guest accounts from before visitor keys can't sign in any
+`/sign-in` go to `/pipeline`. Production offers GitHub and Google. Username and
+password is for local dev only: production hides the form and sign-up, `/sign-up` goes to
+`/sign-in`, `createUser` refuses password sign-ups, and `onPasswordSignIn` refuses password
+sign-ins, so accounts made with a password earlier can't sign in there. Guest accounts from before visitor keys can't sign in any
 more; their `users` rows are left until a cleanup removes them.
 
 **Moving to Convex Auth 2:** it keeps each GitHub or Google link in that sign-in's own component,

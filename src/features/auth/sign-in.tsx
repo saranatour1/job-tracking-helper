@@ -62,9 +62,7 @@ export const SignIn = ({ mode }: { mode: "signIn" | "signUp" }) => {
     flush()
   }
   const oauth = [
-    ...(import.meta.env.DEV
-      ? [{ label: "Continue with Google", provider: "google", signIn: signInWithGoogle }]
-      : []),
+    { label: "Continue with Google", provider: "google", signIn: signInWithGoogle },
     { label: "Continue with GitHub", provider: "github", signIn: signInWithGithub },
   ]
 
