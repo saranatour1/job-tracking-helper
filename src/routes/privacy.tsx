@@ -16,7 +16,7 @@ const PrivacyPage = () => (
       <ul>
         <li>
           <strong>Account.</strong> Your name, email, username, preferred name, social links and
-          photo. When you sign in with GitHub, it gives us your name and email.
+          photo. When you sign in with Google or GitHub, it gives us your name and email.
         </li>
         <li>
           <strong>Job search.</strong> What you want from a job, your skills and locations, lowest
@@ -113,7 +113,7 @@ const PrivacyPage = () => (
           and those places, used to search Germany&apos;s federal job board. Nothing that names you.
         </li>
         <li>
-          <strong>GitHub.</strong> Handles sign-in.
+          <strong>Google and GitHub.</strong> Handle sign-in.
         </li>
         <li>
           <strong>Databuddy.</strong> Analytics and session replays.
@@ -169,7 +169,10 @@ const PrivacyPage = () => (
         stay:
       </p>
       <ul>
-        <li>An empty account record and your sign-in link with GitHub or your password record.</li>
+        <li>
+          An empty account record and your sign-in link with Google or GitHub, or your password
+          record.
+        </li>
         <li>
           Anything in your own Cloudflare account, like the email Worker. You can remove it there.
         </li>

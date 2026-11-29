@@ -12,4 +12,5 @@ export const {
   completeSignInWithGithub,
   createUser,
   onGithubSignIn,
+  onPasswordSignIn,
 } = authApi

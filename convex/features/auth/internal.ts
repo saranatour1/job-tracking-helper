@@ -2,7 +2,7 @@ import { ConvexError, v } from "convex/values"
 import { env, internalMutation } from "../../_generated/server"
 import { workLog } from "../../lib/log"
 import { maxNameLength, UserName } from "../users/validators"
-import { vCreateUserArgs, vGithubSignInArgs } from "./validators"
+import { vCreateUserArgs, vGithubSignInArgs, vPasswordSignInArgs } from "./validators"
 
 const createUser = internalMutation({
   args: vCreateUserArgs,
@@ -22,8 +22,8 @@ const createUser = internalMutation({
         if (await ctx.db.get("users", legacy.userId)) return legacy.userId
       }
     }
-    // Production takes new accounts only from GitHub until email is set up.
-    if (!env.SITE_URL.startsWith("http://localhost") && method.name !== "github") {
+    // Production takes new accounts only from GitHub and Google; passwords are for local dev.
+    if (!env.SITE_URL.startsWith("http://localhost") && method.name === "usernamePassword") {
       throw new ConvexError("Sign-ups are closed")
     }
     const userId = await ctx.db.insert(
@@ -63,4 +63,16 @@ const onGithubSignIn = internalMutation({
   },
 })
 
-export const internalApi = { createUser, onGithubSignIn }
+// Runs on every password sign-in and sign-up. Production signs in with GitHub only, so the server
+// refuses passwords there too, not just the hidden form; local dev keeps them for testing.
+const onPasswordSignIn = internalMutation({
+  args: vPasswordSignInArgs,
+  returns: v.null(),
+  handler: async () => {
+    if (!env.SITE_URL.startsWith("http://localhost"))
+      throw new ConvexError("Password sign-in is only for local development")
+    return null
+  },
+})
+
+export const internalApi = { createUser, onGithubSignIn, onPasswordSignIn }

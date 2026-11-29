@@ -13,7 +13,7 @@ const auth = setupConvexAuth({ component: components.auth })
 const password = setupUsernamePassword(auth, {
   component: components.authPassword,
   usernameComponent: components.authUsername,
-}).attachUserCallbacks(userCallbacks)
+}).attachUserCallbacks({ ...userCallbacks, onSignIn: internal.api.auth.onPasswordSignIn })
 
 const google = setupGoogle(auth, {
   component: components.authGoogle,
