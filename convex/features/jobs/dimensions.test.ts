@@ -48,6 +48,29 @@ describe("countriesOf", () => {
     ["Bucharest, 11-15 TIPOGRAFILOR S, Romania", ["Romania"]],
     ["Medellin, COLOMBIA, Colombia", ["Colombia"]],
     ["Dubai, UAE, United Arab Emirates", ["United Arab Emirates"]],
+    ["Remote, KSA; Remote, UAE", ["Saudi Arabia", "United Arab Emirates"]],
+    ["Riyadh", ["Saudi Arabia"]],
+    ["Basrah, Basra Governorate, Iraq", ["Iraq"]],
+    ["Erbil", ["Iraq"]],
+    ["Erlangen, Bavaria", ["Germany"]],
+    ["Leipzig", ["Germany"]],
+    ["Mielec, podkarpackie", ["Poland"]],
+    ["Wrocław, Województwo dolnośląskie", ["Poland"]],
+    ["Masovian Voivodeship", ["Poland"]],
+    ["Baden, Aargau", ["Switzerland"]],
+    ["Lausanne", ["Switzerland"]],
+    ["Cikarang, West Java", ["Indonesia"]],
+    ["Bali", ["Indonesia"]],
+    ["Chiang Mai", ["Thailand"]],
+    ["Đà Nẵng", ["Vietnam"]],
+    ["Ho Chi Minh City", ["Vietnam"]],
+    ["Deutschland", ["Germany"]],
+    ["Schweiz", ["Switzerland"]],
+    ["Indonesien", ["Indonesia"]],
+    ["Zurich HQ", ["Switzerland"]],
+    ["Bangkok based", ["Thailand"]],
+    // NE is also Neuchâtel's code, and must stay Nebraska.
+    ["Omaha, NE", ["United States"]],
     ["Remote - USA", ["United States"]],
     ["US - Remote", ["United States"]],
     ["Remote Canada", ["Canada"]],
@@ -84,6 +107,15 @@ describe("placesOf", () => {
     for (const location of ["New York, NY (HQ)", "New York City, NY", "NYC"])
       expect(placesOf(location, false), location).toEqual(["New York"])
     expect(placesOf("Bangalore, India", false)).toEqual(["Bengaluru"])
+    expect(placesOf("München, Bayern", false)).toEqual(["Munich"])
+    expect(placesOf("Warszawa, mazowieckie", false)).toEqual(["Warsaw"])
+    expect(placesOf("Saigon", false)).toEqual(["Ho Chi Minh City"])
+  })
+
+  it("reads a city named like its province as the city, and a region as no place", () => {
+    expect(placesOf("Chiang Mai, Thailand", false)).toEqual(["Chiang Mai"])
+    expect(placesOf("Zug", false)).toEqual(["Zug"])
+    expect(placesOf("Bavaria", false)).toEqual([])
   })
 
   it("reads one board's codes and broken brackets", () => {
