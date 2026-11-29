@@ -75,7 +75,10 @@ const otherNames: Record<string, string> = {
   "czech republic": "Czechia",
   turkey: "Türkiye",
   holland: "Netherlands",
-  deutschland: "Germany",
+  suisse: "Switzerland",
+  svizzera: "Switzerland",
+  polska: "Poland",
+  "viet nam": "Vietnam",
   // Its long names read oddly.
   "hong kong": "Hong Kong",
   myanmar: "Myanmar",
@@ -93,7 +96,33 @@ const cities: Record<string, string> = Object.fromEntries(
         "San Francisco,San Francisco Bay Area,SF,New York,New York City,NYC,Seattle,Austin,Boston,Chicago,Los Angeles,Denver,Atlanta,Miami,Dallas,Palo Alto,Mountain View,San Jose,San Diego,Cleveland,Washington,Menlo Park,Bellevue,Pittsburgh,Philadelphia,Houston",
       ],
       [uk, "London,Manchester,Edinburgh,Cambridge"],
-      ["Germany", "Berlin,Munich,München,Hamburg,Frankfurt,Cologne,Köln,Stuttgart,Düsseldorf"],
+      [
+        "Germany",
+        "Berlin,Munich,München,Hamburg,Frankfurt,Cologne,Köln,Stuttgart,Düsseldorf,Bremen,Leipzig,Dresden,Hanover,Hannover,Nuremberg,Nürnberg,Essen,Dortmund,Duisburg,Bochum,Bonn,Karlsruhe,Mannheim,Heidelberg,Potsdam,Freiburg,Wiesbaden,Mainz,Kiel,Aachen,Augsburg,Darmstadt",
+      ],
+      [
+        "Poland",
+        "Warsaw,Warszawa,Kraków,Cracow,Wrocław,Wroclaw,Gdańsk,Gdynia,Sopot,Poznań,Łódź,Lodz,Katowice,Szczecin,Lublin,Bydgoszcz,Białystok,Bialystok,Rzeszów,Opole,Toruń,Olsztyn,Kielce",
+      ],
+      // Cantons named like their city read as the city.
+      [
+        "Switzerland",
+        "Zürich,Bern,Berne,Lucerne,Luzern,Basel,Geneva,Genève,Genf,Lausanne,Lugano,Winterthur,Fribourg,Neuchâtel,Solothurn,Schaffhausen,Zug,Schwyz,Glarus,St. Gallen,St Gallen,Sankt Gallen,Biel,Bienne",
+      ],
+      [
+        "Indonesia",
+        "Jakarta,DKI Jakarta,Surabaya,Bandung,Medan,Semarang,Yogyakarta,Jogja,Denpasar,Bali,Makassar,Tangerang,South Tangerang,Bekasi,Depok,Bogor,Batam,Palembang,Malang,Jambi,Bengkulu,Gorontalo",
+      ],
+      // Every province: nearly all share their capital's name. Not Nan, which reads like a blank.
+      [
+        "Thailand",
+        "Bangkok,Pattaya,Hat Yai,Amnat Charoen,Ang Thong,Bueng Kan,Buriram,Buri Ram,Chachoengsao,Chai Nat,Chainat,Chaiyaphum,Chanthaburi,Chiang Mai,Chiang Rai,Chonburi,Chon Buri,Chumphon,Kalasin,Kamphaeng Phet,Kanchanaburi,Khon Kaen,Krabi,Lampang,Lamphun,Loei,Lopburi,Lop Buri,Mae Hong Son,Maha Sarakham,Mukdahan,Nakhon Nayok,Nakhon Pathom,Nakhon Phanom,Nakhon Ratchasima,Nakhon Sawan,Nakhon Si Thammarat,Narathiwat,Nong Bua Lamphu,Nong Khai,Nonthaburi,Pathum Thani,Pattani,Phang Nga,Phatthalung,Phayao,Phetchabun,Phetchaburi,Phichit,Phitsanulok,Ayutthaya,Phra Nakhon Si Ayutthaya,Phrae,Phuket,Prachinburi,Prachin Buri,Prachuap Khiri Khan,Ranong,Ratchaburi,Rayong,Roi Et,Sa Kaeo,Sakon Nakhon,Samut Prakan,Samut Sakhon,Samut Songkhram,Saraburi,Satun,Sing Buri,Sisaket,Si Sa Ket,Songkhla,Sukhothai,Suphan Buri,Surat Thani,Surin,Tak,Trang,Trat,Ubon Ratchathani,Udon Thani,Uthai Thani,Uttaradit,Yala,Yasothon",
+      ],
+      // The 34 provinces since 2025, plus older ones feeds still name.
+      [
+        "Vietnam",
+        "Hanoi,Ha Noi,Ho Chi Minh City,Ho Chi Minh,HCMC,Saigon,Sai Gon,Hai Phong,Haiphong,Da Nang,Danang,Đà Nẵng,Hue,Can Tho,Tuyen Quang,Cao Bang,Lai Chau,Lao Cai,Thai Nguyen,Dien Bien,Điện Biên,Lang Son,Son La,Phu Tho,Bac Ninh,Quang Ninh,Hung Yen,Ninh Binh,Thanh Hoa,Nghe An,Ha Tinh,Quang Tri,Quang Ngai,Gia Lai,Khanh Hoa,Lam Dong,Lâm Đồng,Dak Lak,Đắk Lắk,Dong Nai,Đồng Nai,Tay Ninh,Vinh Long,Dong Thap,Đồng Tháp,Ca Mau,An Giang,Binh Duong,Bac Giang,Vinh Phuc,Hai Duong,Long An,Vung Tau,Quang Nam,Binh Dinh,Nha Trang,Bien Hoa,Biên Hòa,Thu Duc,Thủ Đức",
+      ],
       ["France", "Paris,Lyon"],
       ["Netherlands", "Amsterdam,Rotterdam"],
       ["Ireland", "Dublin"],
@@ -113,18 +142,47 @@ const cities: Record<string, string> = Object.fromEntries(
   ).flatMap(([country, list]) => list.split(",").map((city) => [keyOf(city), country]))
 )
 
+// Regions not named like a city, by name only: Swiss and German codes collide with US ones.
+const regions = [
+  [
+    "Germany",
+    "Baden-Württemberg,Bavaria,Bayern,Brandenburg,Hesse,Hessen,Lower Saxony,Niedersachsen,Mecklenburg-Vorpommern,Mecklenburg-Western Pomerania,North Rhine-Westphalia,Nordrhein-Westfalen,NRW,Rhineland-Palatinate,Rheinland-Pfalz,Saarland,Saxony,Sachsen,Saxony-Anhalt,Sachsen-Anhalt,Schleswig-Holstein,Thuringia,Thüringen",
+  ],
+  [
+    "Poland",
+    "Masovian,Mazowieckie,Lesser Poland,Małopolskie,Malopolskie,Greater Poland,Wielkopolskie,Silesian,Silesia,Śląskie,Lower Silesian,Lower Silesia,Dolnośląskie,Pomeranian,Pomorskie,West Pomeranian,Zachodniopomorskie,Łódzkie,Lodzkie,Kuyavian-Pomeranian,Kujawsko-Pomorskie,Lublin,Lubelskie,Subcarpathian,Podkarpackie,Podlaskie,Warmian-Masurian,Warmińsko-Mazurskie,Świętokrzyskie,Holy Cross,Opolskie,Lubusz,Lubuskie",
+  ],
+  [
+    "Switzerland",
+    "Aargau,Argovie,Appenzell Ausserrhoden,Appenzell Innerrhoden,Basel-Landschaft,Basel-Land,Basel-Stadt,Graubünden,Grisons,Jura,Nidwalden,Obwalden,Thurgau,Ticino,Tessin,Uri,Valais,Wallis,Vaud,Waadt",
+  ],
+  [
+    "Indonesia",
+    "Aceh,North Sumatra,Sumatera Utara,West Sumatra,Sumatera Barat,Riau,Riau Islands,Kepulauan Riau,South Sumatra,Sumatera Selatan,Bangka Belitung,Bangka Belitung Islands,Kepulauan Bangka Belitung,Lampung,West Java,Jawa Barat,Central Java,Jawa Tengah,East Java,Jawa Timur,Banten,Special Region of Yogyakarta,DI Yogyakarta,Special Capital Region of Jakarta,West Nusa Tenggara,Nusa Tenggara Barat,East Nusa Tenggara,Nusa Tenggara Timur,West Kalimantan,Kalimantan Barat,Central Kalimantan,Kalimantan Tengah,South Kalimantan,Kalimantan Selatan,East Kalimantan,Kalimantan Timur,North Kalimantan,Kalimantan Utara,North Sulawesi,Sulawesi Utara,Central Sulawesi,Sulawesi Tengah,South Sulawesi,Sulawesi Selatan,Southeast Sulawesi,Sulawesi Tenggara,West Sulawesi,Sulawesi Barat,Maluku,North Maluku,Maluku Utara,Papua,West Papua,Papua Barat,South Papua,Papua Selatan,Central Papua,Papua Tengah,Highland Papua,Papua Pegunungan,Southwest Papua,Papua Barat Daya",
+  ],
+] as const
+
 let known: Map<string, string> | undefined
 
 // Georgia the state first: far more roles are in Atlanta than in Tbilisi.
 const countryNames = () => {
   if (known) return known
-  const names = new Intl.DisplayNames(["en"], { type: "region", fallback: "none" })
+  const english = new Intl.DisplayNames(["en"], { type: "region", fallback: "none" })
+  const german = new Intl.DisplayNames(["de"], { type: "region", fallback: "none" })
   const letters = [..."ABCDEFGHIJKLMNOPQRSTUVWXYZ"]
   const countries = letters
-    .flatMap((a) => letters.map((b) => names.of(a + b)))
-    .filter((name) => name && name !== "Unknown Region") as string[]
+    .flatMap((a) => letters.map((b) => a + b))
+    .flatMap((code) => {
+      const name = english.of(code)
+      return name && name !== "Unknown Region" ? [{ name, german: german.of(code) ?? name }] : []
+    })
   known = new Map([
-    ...countries.map((name) => [keyOf(name), name] as [string, string]),
+    ...regions.flatMap(([country, list]) =>
+      list.split(",").map((region) => [keyOf(region), country] as [string, string])
+    ),
+    // Personio's feeds name countries in German ("Schweiz"). English names win where they meet.
+    ...countries.map(({ name, german }) => [keyOf(german), name] as [string, string]),
+    ...countries.map(({ name }) => [keyOf(name), name] as [string, string]),
     ...Object.entries(otherNames).map(
       ([name, country]) => [keyOf(name), country] as [string, string]
     ),
@@ -153,7 +211,11 @@ const partsOf = (location: string) =>
 const countryOfPart = (segments: string[]) => {
   const names = countryNames()
   for (let i = segments.length - 1; i >= 0; i--) {
-    const key = keyOf(segments[i]!)
+    // "Masovian Voivodeship", "Województwo mazowieckie" and "Zurich HQ" add a word to the name.
+    const key = keyOf(segments[i]!).replace(
+      /^(wojewodztwo|canton of|province of) | (voivodeship|province|canton|region|governorate|hq|based|office)$/,
+      ""
+    )
     const found = names.get(key) ?? (i > 0 ? names.get(`, ${key}`) : undefined) ?? cities[key]
     if (found) return found
   }
@@ -173,15 +235,56 @@ export const countriesOf = (location: string, fallback?: string) => {
 const notPlaces =
   /^(friendly|hybrid|distributed|in[- ]office|on[- ]?site|anywhere|global|worldwide|hub|flexible|home ?office|wfh|work from home|multiple locations?|various|tbd|emea|apac|latam|americas|europe|asia|north america)$/i
 
-const samePlace: Record<string, string> = {
-  nyc: "New York",
-  sf: "San Francisco",
-  "san francisco bay area": "San Francisco",
-  "new york city": "New York",
-  bangalore: "Bengaluru",
-  münchen: "Munich",
-  köln: "Cologne",
-}
+// Keyed the way lookups are, so "München" (key "munchen") finds Munich.
+const samePlace: Record<string, string> = Object.fromEntries(
+  Object.entries({
+    nyc: "New York",
+    sf: "San Francisco",
+    "san francisco bay area": "San Francisco",
+    "new york city": "New York",
+    bangalore: "Bengaluru",
+    münchen: "Munich",
+    köln: "Cologne",
+    hannover: "Hanover",
+    nürnberg: "Nuremberg",
+    warszawa: "Warsaw",
+    cracow: "Kraków",
+    wroclaw: "Wrocław",
+    lodz: "Łódź",
+    bialystok: "Białystok",
+    genève: "Geneva",
+    genf: "Geneva",
+    luzern: "Lucerne",
+    berne: "Bern",
+    "st gallen": "St. Gallen",
+    "sankt gallen": "St. Gallen",
+    bienne: "Biel",
+    "dki jakarta": "Jakarta",
+    jogja: "Yogyakarta",
+    "buri ram": "Buriram",
+    chainat: "Chai Nat",
+    "chon buri": "Chonburi",
+    "lop buri": "Lopburi",
+    "phra nakhon si ayutthaya": "Ayutthaya",
+    "prachin buri": "Prachinburi",
+    "si sa ket": "Sisaket",
+    "ha noi": "Hanoi",
+    "ho chi minh": "Ho Chi Minh City",
+    hcmc: "Ho Chi Minh City",
+    saigon: "Ho Chi Minh City",
+    "sai gon": "Ho Chi Minh City",
+    haiphong: "Hai Phong",
+    danang: "Da Nang",
+    "đà nẵng": "Da Nang",
+    "điện biên": "Dien Bien",
+    "lâm đồng": "Lam Dong",
+    "đắk lắk": "Dak Lak",
+    "đồng nai": "Dong Nai",
+    "đồng tháp": "Dong Thap",
+    "biên hòa": "Bien Hoa",
+    "thủ đức": "Thu Duc",
+  }).map(([name, place]) => [keyOf(name), place])
+)
 
 /** Every city or similar a location names, plus "Remote" for a remote role. */
 export const placesOf = (location: string, remote: boolean) => {
