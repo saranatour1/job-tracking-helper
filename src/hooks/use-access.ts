@@ -4,8 +4,8 @@ import { useQueries } from "@/hooks/use-queries"
 
 import { api } from "@/lib/api"
 
-/** Who this is. An anonymous account only exists to search Jobs, so it sees Jobs as anyone does.
- * Local dev's "Continue as guest" is the same kind of account, and still gets the rest of the app. */
+/** Who this is. A guest session from before visitor keys only searches Jobs, so it sees Jobs as
+ * anyone does. */
 export const useAccess = () => {
   const { isAuthenticated, isLoading } = useConvexAuth()
   const token = useAuthToken()

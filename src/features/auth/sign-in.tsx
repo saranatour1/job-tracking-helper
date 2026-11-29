@@ -2,7 +2,6 @@ import {
   useSignInWithUsernamePassword,
   useSignUpWithUsernamePassword,
 } from "@convex-dev/auth/methods/username-password/react"
-import { useSignInAnonymously } from "@convex-dev/auth/methods/anonymous/react"
 import { useSignInWithGithub } from "@convex-dev/auth/methods/github/react"
 import {
   useOauth,
@@ -52,7 +51,6 @@ export const SignIn = ({ mode }: { mode: "signIn" | "signUp" }) => {
   const { signUp, pending: signingUp } = useSignUpWithUsernamePassword(api.auth)
   const { signIn: signInWithGoogle } = useSignInWithGoogle(api.auth)
   const { signIn: signInWithGithub } = useSignInWithGithub(api.auth)
-  const { signIn: signInAnonymously } = useSignInAnonymously(api.auth)
   const { flowError } = useOauth()
 
   const error = formError ?? (flowError ? messages[flowError.error] : undefined)
@@ -130,26 +128,17 @@ export const SignIn = ({ mode }: { mode: "signIn" | "signUp" }) => {
           </Button>
         ))}
         {import.meta.env.DEV && (
-          <>
-            <Button
-              type="button"
-              variant="ghost"
-              onClick={() => signInAnonymously().catch(() => setFormError(messages.OTHER_ERROR))}
-            >
-              Continue as guest
-            </Button>
-            <Button
-              variant="link"
-              render={
-                <Link
-                  to={mode === "signIn" ? "/sign-up" : "/sign-in"}
-                  search={(prev) => ({ redirect: (prev as { redirect?: string }).redirect })}
-                />
-              }
-            >
-              {mode === "signIn" ? "Need an account? Sign up" : "Have an account? Sign in"}
-            </Button>
-          </>
+          <Button
+            variant="link"
+            render={
+              <Link
+                to={mode === "signIn" ? "/sign-up" : "/sign-in"}
+                search={(prev) => ({ redirect: (prev as { redirect?: string }).redirect })}
+              />
+            }
+          >
+            {mode === "signIn" ? "Need an account? Sign up" : "Have an account? Sign in"}
+          </Button>
         )}
         <p className="text-muted-foreground text-center text-xs text-pretty">
           By continuing, you agree to the{" "}

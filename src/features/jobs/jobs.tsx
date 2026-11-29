@@ -12,7 +12,6 @@ import {
   TaskDone01Icon,
 } from "@hugeicons/core-free-icons"
 import { HugeiconsIcon } from "@hugeicons/react"
-import { useSignInAnonymously } from "@convex-dev/auth/methods/anonymous/react"
 import { track } from "@databuddy/sdk"
 import {
   Link,
@@ -22,7 +21,7 @@ import {
   useRouterState,
   useSearch,
 } from "@tanstack/react-router"
-import { useAction, useConvexAuth, useMutation } from "convex/react"
+import { useAction, useMutation } from "convex/react"
 import { startTransition, useActionState } from "react"
 
 import { Badge } from "@/components/ui/badge"
@@ -50,6 +49,7 @@ import type { Facts } from "@convex/features/jobs/validators"
 
 import { companyRuns } from "./group"
 import { type JobsSearch, maxPages, type Posted, refreshJobs } from "./search"
+import { visitorKey } from "./visitor"
 
 const postedLabels: Record<Posted | "any", string> = {
   any: "Any time",
@@ -210,18 +210,15 @@ export const Badges = ({
   </>
 )
 
-/** Searching without an account: makes the anonymous account on the first search, not on page
- * load, so crawlers don't make any, then spends one of its daily searches. */
+/** Searching without an account: keys this browser on its first search, not on page load, so
+ * crawlers never get one, then spends one of its daily searches. */
 export const useVisitorSearch = () => {
-  const { isAuthenticated } = useConvexAuth()
-  const { signIn } = useSignInAnonymously(api.auth)
   const allow = useMutation(api.jobs.allowSearch)
   const navigate = useNavigate()
   const router = useRouter()
   return useActionState(async (_: string | undefined, words: string) => {
     try {
-      if (!isAuthenticated) await signIn()
-      await allow({ q: words })
+      await allow({ visitor: visitorKey(), q: words })
     } catch (cause) {
       track("job_search_refused", { query: words })
       return messageOf(cause)

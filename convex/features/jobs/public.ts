@@ -1,9 +1,8 @@
 import { getAuthUserId } from "@convex-dev/auth/server"
 import { paginationResultValidator } from "convex/server"
 import { ConvexError, type ObjectType, v } from "convex/values"
-import type { Doc } from "../../_generated/dataModel"
-import { query } from "../../_generated/server"
-import { authedMutation, authedQuery, sessionMutation } from "../../lib/functions"
+import { mutation, query, type QueryCtx } from "../../_generated/server"
+import { authedMutation, authedQuery } from "../../lib/functions"
 import { vVerdict } from "../workflows/validators"
 import { fitOf, logNewApplication, nextNumber } from "../applications/utils"
 import { priorityFor } from "../applications/validators"
@@ -20,13 +19,22 @@ const publicPage = 25
 
 const wordsOf = (q: string | undefined) => q?.trim().slice(0, 200)
 
+// crypto.randomUUID's shape, so a made-up key can't add rows of any size.
+const visitorKey = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/
+
+const visitorOf = (ctx: QueryCtx, key: string) =>
+  ctx.db
+    .query("visitors")
+    .withIndex("by_key", (q) => q.eq("key", key))
+    .unique()
+
 const asVisitor = (
-  user: Doc<"users"> | null,
+  allowedSearch: string | undefined,
   { q, remoteOnly, boardId, since, paginationOpts }: ObjectType<typeof vJobSearchArgs>
 ) => {
   const words = wordsOf(q)
   return {
-    q: words && words === user?.allowedSearch ? words : undefined,
+    q: words && words === allowedSearch ? words : undefined,
     remoteOnly,
     boardId,
     since,
@@ -35,35 +43,46 @@ const asVisitor = (
 }
 
 const search = query({
-  args: vJobSearchArgs,
+  args: { ...vJobSearchArgs, visitor: v.optional(v.string()) },
   returns: paginationResultValidator(vJobRow),
-  handler: async (ctx, args) => {
+  handler: async (ctx, { visitor, ...args }) => {
     const userId = await getAuthUserId(ctx)
     const user = userId && (await ctx.db.get("users", userId))
+    // shortcut: user.allowedSearch serves guest sessions from before visitor keys, until the
+    // Convex Auth 2 upgrade signs them out. Drop it then.
+    const allowed = visitor ? (await visitorOf(ctx, visitor))?.allowedSearch : user?.allowedSearch
     const found =
       user && !user.anonymous
         ? await searchJobs(ctx, user._id, args)
-        : await searchJobs(ctx, null, asVisitor(user || null, args))
+        : await searchJobs(ctx, null, asVisitor(allowed, args))
     const evidence = await evidenceOf(ctx, found.page)
     const page = found.page.map(({ boardId: _, ...row }, i) => ({ ...row, evidence: evidence[i]! }))
     return { ...found, page }
   },
 })
 
-// Queries can't write, so an anonymous search is counted here and `search` only honors what this
+// Queries can't write, so a visitor's search is counted here and `search` only honors what this
 // allowed. Running the same search again, or showing more of it, costs nothing.
-const allowSearch = sessionMutation({
-  args: { q: v.string() },
+const allowSearch = mutation({
+  args: { visitor: v.string(), q: v.string() },
   returns: v.null(),
-  handler: async (ctx, { q }) => {
-    const user = await ctx.db.get("users", ctx.userId)
+  handler: async (ctx, { visitor, q }) => {
+    if (!visitorKey.test(visitor)) throw new ConvexError("Reload the page and try again.")
     const words = wordsOf(q)
-    if (!user?.anonymous || !words || words === user.allowedSearch) return null
-    const { ok } = await limits.limit(ctx, "anonymousSearch", { key: ctx.userId })
+    const known = await visitorOf(ctx, visitor)
+    if (!words || words === known?.allowedSearch) return null
+    const { ok } = await limits.limit(ctx, "anonymousSearch", { key: visitor })
     if (!ok) throw new ConvexError("That's 10 searches today. Sign in to keep searching.")
-    await ctx.db.patch("users", ctx.userId, { allowedSearch: words })
+    if (known) await ctx.db.patch("visitors", known._id, { allowedSearch: words })
+    else await ctx.db.insert("visitors", { key: visitor, allowedSearch: words })
     return null
   },
+})
+
+const visitorSearch = query({
+  args: { visitor: v.string() },
+  returns: v.union(v.string(), v.null()),
+  handler: async (ctx, { visitor }) => (await visitorOf(ctx, visitor))?.allowedSearch ?? null,
 })
 
 // One role for its public page and link preview, so never anyone's verdict. Null once it's gone.
@@ -216,6 +235,7 @@ export const publicApi = {
   count,
   search,
   allowSearch,
+  visitorSearch,
   posting,
   stats,
   companies,
