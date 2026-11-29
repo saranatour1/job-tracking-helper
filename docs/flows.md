@@ -171,8 +171,7 @@ in Account replaces the GitHub photo for good.
 `/sign-in` go to `/pipeline`. Production offers GitHub and Google. Username and
 password is for local dev only: production hides the form and sign-up, `/sign-up` goes to
 `/sign-in`, `createUser` refuses password sign-ups, and `onPasswordSignIn` refuses password
-sign-ins, so accounts made with a password earlier can't sign in there. Guest accounts from before visitor keys can't sign in any
-more; `api/migrations:deleteGuests` deletes them and what they made.
+sign-ins, so accounts made with a password earlier can't sign in there.
 
 **Moving to Convex Auth 2:** it keeps each GitHub or Google link in that sign-in's own component,
 and doesn't know links made before it. `legacyAccounts` holds those old links, copied from the old
