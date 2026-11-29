@@ -80,7 +80,7 @@ const prepareForm = internalAction({
       if (plan.ask.length) {
         try {
           const result = await decide({
-            model: convexGateway.evaluationModel(jevModel),
+            model: convexGateway.evaluationModel(jevModel, { zdr: true }),
             state: {
               answers: found.answers.map((a) => ({ key: a.key, label: a.label, value: a.value })),
               form: plan.ask.map((f) => ({

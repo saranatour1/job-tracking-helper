@@ -24,7 +24,7 @@ const askJev = internalAction({
       const criteria = Object.fromEntries(asked.answers.map((answer, i) => [`p${i}`, answer]))
       const ask = () =>
         decide({
-          model: convexGateway.evaluationModel(jevModel),
+          model: convexGateway.evaluationModel(jevModel, { zdr: true }),
           state: asked.facts,
           questions: { answer: { type: "choice", instructions: asked.question, criteria } },
         })
@@ -133,7 +133,7 @@ const describe = action({
     const { ok } = await rates.limit(ctx, "automationDescribe", { key: userId })
     if (!ok) throw new ConvexError("That's 20 drafts today. Build this one from blocks.")
     const result = await decide({
-      model: convexGateway.evaluationModel(jevModel),
+      model: convexGateway.evaluationModel(jevModel, { zdr: true }),
       state: { request: said },
       questions: describeQuestions,
     }).catch(() => {

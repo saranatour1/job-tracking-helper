@@ -66,7 +66,7 @@ const review = action({
       ),
     }
     const result = await decide({
-      model: convexGateway.evaluationModel(jevModel),
+      model: convexGateway.evaluationModel(jevModel, { zdr: true }),
       state: { resume: text.slice(0, maxJevChars) },
       questions,
     }).catch((cause: unknown) => {
