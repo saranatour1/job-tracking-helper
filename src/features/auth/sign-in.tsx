@@ -3,12 +3,9 @@ import {
   useSignUpWithUsernamePassword,
 } from "@convex-dev/auth/methods/username-password/react"
 import { useSignInWithGithub } from "@convex-dev/auth/methods/github/react"
-import {
-  useOauth,
-  useSignInWithGoogle,
-  type OauthFlowError,
-} from "@convex-dev/auth/methods/google/react"
+import { useOauth, useSignInWithGoogle } from "@convex-dev/auth/methods/google/react"
 import { api } from "@/lib/api"
+import { messageOf, type SignInError } from "./errors"
 import { flush, track } from "@databuddy/sdk"
 import { Link } from "@tanstack/react-router"
 import { useState } from "react"
@@ -16,34 +13,6 @@ import { useState } from "react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-
-type Outcome = Awaited<
-  | ReturnType<ReturnType<typeof useSignInWithUsernamePassword>["signIn"]>
-  | ReturnType<ReturnType<typeof useSignUpWithUsernamePassword>["signUp"]>
-  | ReturnType<ReturnType<typeof useSignInWithGoogle>["signIn"]>
->
-type ErrorCode =
-  | Extract<Outcome, { status: "error" }>["userError"]["error"]
-  | OauthFlowError["error"]
-
-const messages: Record<ErrorCode, string> = {
-  INVALID_CREDENTIALS: "Wrong username or password.",
-  USER_NOT_FOUND: "Wrong username or password.",
-  RATE_LIMITED: "Too many attempts. Try again in a minute.",
-  PASSWORD_TOO_SHORT: "Password is too short.",
-  PASSWORD_TOO_LONG: "Password is too long.",
-  PASSWORD_TOO_COMMON: "Password is too common.",
-  PASSWORD_HAS_SURROUNDING_WHITESPACE: "Password can't start or end with a space.",
-  USERNAME_TOO_SHORT: "Username is too short.",
-  USERNAME_TOO_LONG: "Username is too long.",
-  USERNAME_HAS_SURROUNDING_WHITESPACE: "Username can't start or end with a space.",
-  USERNAME_HAS_INVALID_CHARACTERS: "Username has invalid characters.",
-  USERNAME_TAKEN: "That username is taken.",
-  ACCESS_DENIED: "Sign-in was cancelled.",
-  EXPIRED: "Sign-in took too long. Try again.",
-  INVALID_FLOW: "Sign-in didn't finish. Try again.",
-  OTHER_ERROR: "Something went wrong. Try again.",
-}
 
 export const SignIn = ({ mode }: { mode: "signIn" | "signUp" }) => {
   const [formError, setFormError] = useState<string>()
@@ -53,9 +22,9 @@ export const SignIn = ({ mode }: { mode: "signIn" | "signUp" }) => {
   const { signIn: signInWithGithub } = useSignInWithGithub(api.auth)
   const { flowError } = useOauth()
 
-  const error = formError ?? (flowError ? messages[flowError.error] : undefined)
-  const report = (outcome: Outcome) =>
-    setFormError(outcome.status === "error" ? messages[outcome.userError.error] : undefined)
+  const error = formError ?? (flowError ? messageOf(flowError) : undefined)
+  const report = (outcome: { status: string; userError?: SignInError }) =>
+    setFormError(outcome.userError ? messageOf(outcome.userError) : undefined)
   // flush() sends it now, before OAuth navigates away from the page.
   const started = (provider: string) => {
     track("auth_started", { provider, mode })

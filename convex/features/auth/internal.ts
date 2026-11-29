@@ -28,7 +28,13 @@ const createUser = internalMutation({
     }
     const userId = await ctx.db.insert(
       "users",
-      method.name === "google" ? { name: method.profile.name, email: method.profile.email } : {}
+      method.name === "google"
+        ? {
+            name: method.profile.name,
+            // An address Google hasn't verified may not be theirs, and it goes on their applications.
+            ...(method.profile.emailVerified && { email: method.profile.email }),
+          }
+        : {}
     )
     const log = workLog("account.joined", { userId })
     log.set({ provider: method.name, outcome: "joined" })
@@ -45,7 +51,7 @@ const onGithubSignIn = internalMutation({
   handler: async (ctx, { method: { profile }, userId }) => {
     const user = await ctx.db.get("users", userId)
     if (!user || user.githubImportedAt) return null
-    const { login, name, email, avatarUrl } = profile
+    const { login, name, email, emailVerified, avatarUrl } = profile
     const owner = await ctx.db
       .query("users")
       .withIndex("by_userName", (q) => q.eq("userName", login))
@@ -53,7 +59,7 @@ const onGithubSignIn = internalMutation({
     await ctx.db.patch("users", userId, {
       // Profile rejects a longer name, and that would block every later profile save.
       name: user.name || name?.slice(0, maxNameLength),
-      email: user.email || email,
+      email: user.email || (emailVerified ? email : undefined),
       userName: user.userName || (!owner && UserName.allows(login) ? login : undefined),
       github: user.github || login,
       avatarUrl,
