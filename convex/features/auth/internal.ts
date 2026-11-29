@@ -8,6 +8,20 @@ const createUser = internalMutation({
   args: vCreateUserArgs,
   returns: v.id("users"),
   handler: async (ctx, { provider }) => {
+    // Someone who signed in before Convex Auth 2 gets their account back on their first 2.x
+    // sign-in, which comes here because the new OAuth tables don't know them yet.
+    if (provider.name === "github" || provider.name === "google") {
+      const legacy = await ctx.db
+        .query("legacyAccounts")
+        .withIndex("by_provider_and_providerAccountId", (q) =>
+          q.eq("provider", provider.name).eq("providerAccountId", provider.profile.id)
+        )
+        .unique()
+      if (legacy) {
+        await ctx.db.delete("legacyAccounts", legacy._id)
+        if (await ctx.db.get("users", legacy.userId)) return legacy.userId
+      }
+    }
     // Production takes new accounts only from GitHub until email is set up, and anonymous ones
     // for searching Jobs, which memberId keeps out of everything else.
     if (

@@ -1,6 +1,7 @@
 import { defineSchema } from "convex/server"
 import { applicationSendsTable, applicationsTable } from "./features/applications/models"
 import { activityEventsTable } from "./features/activity/models"
+import { legacyAccountsTable } from "./features/auth/models"
 import { deleteJobsTable } from "./features/deletes/models"
 import { automationRunsTable, automationsTable } from "./features/automations/models"
 import { calendarEventsTable, calendarSettingsTable } from "./features/calendar/models"
@@ -39,6 +40,7 @@ import { viewsTable } from "./features/views/models"
 
 export default defineSchema({
   users: usersTable,
+  legacyAccounts: legacyAccountsTable,
   preferences: preferencesTable,
   preferenceTags: preferenceTagsTable,
   profileEntries: profileEntriesTable,
