@@ -109,6 +109,34 @@ describe("anonymous accounts on production", () => {
   })
 })
 
+describe("returning OAuth users", () => {
+  it("get their old account back", async () => {
+    vi.stubEnv("SITE_URL", "https://ye.saranatour.dev")
+    const t = convexTest(schema, modules)
+    const userId = await t.run(async (ctx) => {
+      const userId = await ctx.db.insert("users", { name: "Ada" })
+      await ctx.db.insert("legacyAccounts", { provider: "github", providerAccountId: "1", userId })
+      return userId
+    })
+    expect(await t.mutation(internal.api.auth.createUser, { provider: github })).toBe(userId)
+    expect(await count(t)).toBe(1)
+    expect(await t.run((ctx) => ctx.db.query("legacyAccounts").take(1))).toEqual([])
+  })
+
+  it("get a new account when the old one is gone", async () => {
+    vi.stubEnv("SITE_URL", "https://ye.saranatour.dev")
+    const t = convexTest(schema, modules)
+    await t.run(async (ctx) => {
+      const userId = await ctx.db.insert("users", {})
+      await ctx.db.insert("legacyAccounts", { provider: "github", providerAccountId: "1", userId })
+      await ctx.db.delete("users", userId)
+    })
+    const fresh = await t.mutation(internal.api.auth.createUser, { provider: github })
+    expect(await t.run((ctx) => ctx.db.get("users", fresh))).not.toBeNull()
+    expect(await t.run((ctx) => ctx.db.query("legacyAccounts").take(1))).toEqual([])
+  })
+})
+
 describe("createUser", () => {
   it.each(closed)("refuses $name on production without making a user", async (provider) => {
     vi.stubEnv("SITE_URL", "https://ye.saranatour.dev")
