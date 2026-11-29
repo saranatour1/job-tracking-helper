@@ -8,7 +8,6 @@ import { companyOf, nonTechStarters, techFeeds } from "../features/jobs/boards"
 import { isCompanyBoard } from "../features/jobs/boards"
 import { deleteJob, recount, timeCounts } from "../features/jobs/counts"
 import { countCatalog } from "../features/jobs/utils"
-import { removeAccount } from "../features/users/utils"
 import { roleKey, urlKey } from "../features/workflows/fit"
 
 // One-off: researches every board that has roles, in batches, until none is left. The cron also
@@ -204,40 +203,5 @@ export const fillTimeCounts = internalMutation({
         cursor: page.continueCursor,
       })
     return null
-  },
-})
-
-// One-off: deletes the guest accounts that searching Jobs made before Convex Auth 2. None can sign
-// in any more. Their rows go the way a deleted account's do, and then the users row too, since a
-// guest has nothing to keep. Safe to run again:
-//   npx convex run api/migrations:deleteGuests
-//   npx convex run api/migrations:guestsLeft
-// Delete both, and the guest fields on users, once that's done everywhere.
-export const deleteGuests = internalMutation({
-  args: { cursor: v.optional(v.union(v.string(), v.null())) },
-  returns: v.null(),
-  handler: async (ctx, { cursor }) => {
-    const page = await ctx.db.query("users").paginate({ cursor: cursor ?? null, numItems: 25 })
-    for (const user of page.page) {
-      if (!user.anonymous) continue
-      await removeAccount(ctx, user._id)
-      await ctx.db.delete("users", user._id)
-    }
-    if (!page.isDone)
-      await ctx.scheduler.runAfter(0, internal.api.migrations.deleteGuests, {
-        cursor: page.continueCursor,
-      })
-    return null
-  },
-})
-
-// Guest accounts not deleted yet. Zero once deleteGuests has finished.
-export const guestsLeft = internalQuery({
-  args: {},
-  returns: v.number(),
-  handler: async (ctx) => {
-    let left = 0
-    for await (const user of ctx.db.query("users")) if (user.anonymous) left++
-    return left
   },
 })

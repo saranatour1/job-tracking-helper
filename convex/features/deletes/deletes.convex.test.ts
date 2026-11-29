@@ -121,26 +121,6 @@ describe("deleting an account", () => {
   })
 })
 
-describe("deleteGuests", () => {
-  it("deletes guest accounts and what they made, and nobody else's", async () => {
-    const { t, me, addApplication, finish } = await setup()
-    username.registerUsername(t)
-    const guest = await t.run((ctx) =>
-      ctx.db.insert("users", { anonymous: true, allowedSearch: "pilot" })
-    )
-    await addApplication(guest, "Theirs")
-    const mine = await addApplication(me, "Mine")
-    vi.advanceTimersByTime(1000)
-    await t.mutation(internal.api.migrations.deleteGuests, {})
-    await finish()
-    expect(await t.run((ctx) => ctx.db.get("users", guest))).toBeNull()
-    expect(await t.run((ctx) => ctx.db.get("users", me))).toMatchObject({ name: "Sam" })
-    const left = await t.run((ctx) => ctx.db.query("applications").collect())
-    expect(left.map((a) => a._id)).toEqual([mine])
-    expect(await t.query(internal.api.migrations.guestsLeft, {})).toBe(0)
-  })
-})
-
 describe("deleteAccount", () => {
   it("empties the profile at once, and the rest moments later", async () => {
     const { t, me, addApplication, finish } = await setup()

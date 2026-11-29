@@ -39,10 +39,6 @@ export const User = type({
   "trashDays?": "number",
   "nextApplicationNumber?": "number",
   "prepareAt?": "number",
-  // shortcut: only on guest accounts from before Convex Auth 2, which api/migrations:deleteGuests
-  // deletes. Drop both once that has run on every deployment.
-  "anonymous?": "boolean",
-  "allowedSearch?": "string",
 })
 
 export const vMe = v.object({
