@@ -13,6 +13,7 @@ import schema from "../../schema"
 import { byCompany } from "./rules"
 import { deleteApplication } from "../applications/utils"
 import { aad, keys } from "../email/utils"
+import { asUser } from "../../lib/auth.testing"
 
 const everyone = { paginationOpts: { numItems: 100, cursor: null } }
 
@@ -77,7 +78,7 @@ const setup = async () => {
     await t.action(internal.api.emailActions.sortMail, { userId, emailId })
     await t.finishAllScheduledFunctions(vi.runAllTimers)
   }
-  return { t, as: t.withIdentity({ subject: userId }), userId, hooli, receive }
+  return { t, as: await asUser(t, userId), userId, hooli, receive }
 }
 
 describe("learning contacts from mail", () => {
@@ -214,9 +215,7 @@ describe("your own contacts", () => {
     const { t, as, receive } = await setup()
     await receive({ from: "pat@hooli.com" })
     const [pat] = (await as.query(api.api.contacts.list, everyone)).page
-    const other = t.withIdentity({
-      subject: await t.run((ctx) => ctx.db.insert("users", { name: "Other" })),
-    })
+    const other = await asUser(t, await t.run((ctx) => ctx.db.insert("users", { name: "Other" })))
     expect((await other.query(api.api.contacts.list, everyone)).page).toEqual([])
     await expect(other.mutation(api.api.contacts.remove, { id: pat!.id })).rejects.toThrow(
       "isn't yours"

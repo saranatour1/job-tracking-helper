@@ -12,6 +12,7 @@ import notificationsSchema from "../../components/notifications/schema"
 import { seal } from "../../lib/secrets"
 import schema from "../../schema"
 import { aad, keys } from "./utils"
+import { asUser } from "../../lib/auth.testing"
 
 const modules = import.meta.glob([
   "../../**/*.ts",
@@ -92,7 +93,7 @@ const setup = async (allow: { tag: boolean } = { tag: true }) => {
       (await ctx.db.query("mailEvents").collect()).find((e) => e.emailId === emailId)
     )
   }
-  return { t, as: t.withIdentity({ subject: userId }), userId, hooli, acme, receive }
+  return { t, as: await asUser(t, userId), userId, hooli, acme, receive }
 }
 
 describe("incoming mail", () => {
@@ -433,18 +434,20 @@ describe("sending from an application", () => {
     const { t, hooli, userId } = await setup()
     const otherId = await t.run((ctx) => ctx.db.insert("users", { name: "Other" }))
     await expect(
-      t
-        .withIdentity({ subject: otherId })
-        .action(api.api.email.sendFromApplication, { applicationId: hooli, ...mail })
+      (await asUser(t, otherId)).action(api.api.email.sendFromApplication, {
+        applicationId: hooli,
+        ...mail,
+      })
     ).rejects.toThrow("Connect Cloudflare first.")
     await t.run(async (ctx) => {
       const row = await ctx.db.query("emailConnections").first()
       await ctx.db.patch("emailConnections", row!._id, { allow: { ...row!.allow, send: false } })
     })
     await expect(
-      t
-        .withIdentity({ subject: userId as Id<"users"> })
-        .action(api.api.email.sendFromApplication, { applicationId: hooli, ...mail })
+      (await asUser(t, userId as Id<"users">)).action(api.api.email.sendFromApplication, {
+        applicationId: hooli,
+        ...mail,
+      })
     ).rejects.toThrow("Send email")
     expect(fetchMock).not.toHaveBeenCalled()
   })

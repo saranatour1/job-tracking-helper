@@ -8,6 +8,7 @@ import { api, internal } from "../../_generated/api"
 import type { Id } from "../../_generated/dataModel"
 import schema from "../../schema"
 import { maxApplications, statuses } from "./validators"
+import { asUser } from "../../lib/auth.testing"
 
 const modules = import.meta.glob([
   "../../**/*.ts",
@@ -23,7 +24,7 @@ const setup = async () => {
   workpool.register(t, "catalogPool")
   workpool.register(t, "summaryPool")
   const userId = await t.run((ctx) => ctx.db.insert("users", { name: "Sam" }))
-  return { t, userId, as: t.withIdentity({ subject: userId }) }
+  return { t, userId, as: await asUser(t, userId) }
 }
 
 const row = (userId: Id<"users">, number: number) => ({
@@ -104,9 +105,7 @@ describe("opening one application", () => {
   it("finds nothing that's trashed, someone else's, or not a reference at all", async () => {
     const { t, userId, as } = await setup()
     const id = await t.run((ctx) => ctx.db.insert("applications", row(userId, 3)))
-    const other = t.withIdentity({
-      subject: await t.run((ctx) => ctx.db.insert("users", { name: "Ada" })),
-    })
+    const other = await asUser(t, await t.run((ctx) => ctx.db.insert("users", { name: "Ada" })))
     expect(await other.query(api.api.applications.get, { ref: "app-3" })).toBeNull()
     expect(await other.query(api.api.applications.get, { ref: id })).toBeNull()
     expect(await other.query(api.api.applications.numberOf, { id })).toBeNull()

@@ -7,6 +7,7 @@ import { api } from "../../_generated/api"
 import { seal } from "../../lib/secrets"
 import schema from "../../schema"
 import { aad, keys } from "../email/utils"
+import { asUser } from "../../lib/auth.testing"
 
 const modules = import.meta.glob([
   "../../**/*.ts",
@@ -26,7 +27,7 @@ const goal = {
 const setup = async () => {
   const t = convexTest(schema, modules)
   const userId = await t.run((ctx) => ctx.db.insert("users", { name: "Sam" }))
-  const as = t.withIdentity({ subject: userId })
+  const as = await asUser(t, userId)
   const addApplication = () =>
     t.run((ctx) =>
       ctx.db.insert("applications", {
@@ -233,9 +234,7 @@ describe("goals", () => {
     expect(notes).toEqual([{ at: during, who: "Hooli", text: "during" }])
     expect(mail.map((e) => e.at)).toEqual([during])
 
-    const other = t.withIdentity({
-      subject: await t.run((ctx) => ctx.db.insert("users", { name: "Ada" })),
-    })
+    const other = await asUser(t, await t.run((ctx) => ctx.db.insert("users", { name: "Ada" })))
     expect(await other.query(api.api.goalActivity.activity, { id })).toEqual({
       notes: [],
       mail: [],
@@ -244,9 +243,7 @@ describe("goals", () => {
 
   it("keeps one person's goals from another", async () => {
     const { t, as, addApplication } = await setup()
-    const other = t.withIdentity({
-      subject: await t.run((ctx) => ctx.db.insert("users", { name: "Ada" })),
-    })
+    const other = await asUser(t, await t.run((ctx) => ctx.db.insert("users", { name: "Ada" })))
     const goalId = await other.mutation(api.api.goals.create, goal)
     const applicationId = await addApplication()
 

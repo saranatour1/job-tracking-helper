@@ -12,6 +12,7 @@ import notificationsSchema from "../../components/notifications/schema"
 import schema from "../../schema"
 import { limits } from "../workflows/manager"
 import { revokeBatch } from "./utils"
+import { asUser } from "../../lib/auth.testing"
 
 vi.stubEnv("CONVEX_SITE_URL", "https://test.convex.site")
 vi.stubEnv("SITE_URL", "https://app.example.com")
@@ -293,7 +294,7 @@ describe("the MCP server", () => {
     expect(await said()).toEqual(["Sam", "sam@example.com"])
 
     // Saving the page is the person's word, and a later agent edit only taints what it changed.
-    const asSam = t.withIdentity({ subject: sam })
+    const asSam = await asUser(t, sam)
     const form = await call(key, "get_preferences")
     const { hasResume: _hasResume, ...saved } = form.data as unknown as Record<string, unknown>
     await asSam.mutation(api.api.preferences.save, saved as never)
@@ -315,7 +316,7 @@ describe("the MCP server", () => {
     }
     const { data } = await call(key, "save_workflow", workflow)
     const id = (data as unknown as { id: Id<"automations"> }).id
-    const asSam = t.withIdentity({ subject: sam })
+    const asSam = await asUser(t, sam)
     await expect(
       asSam.mutation(api.api.automations.setActive, { id, active: true })
     ).rejects.toThrow(/read every step/)
@@ -397,7 +398,7 @@ describe("the MCP server", () => {
     expect((await call(key, "notify_user", { message: "Two roles fit." })).data).toEqual({
       sent: true,
     })
-    const signedIn = t.withIdentity({ subject: sam })
+    const signedIn = await asUser(t, sam)
     const [line] = await signedIn.query(api.api.inbox.inbox)
     expect(line).toMatchObject({ title: "From a connected agent", message: "Two roles fit." })
     await signedIn.mutation(api.api.inbox.setOn, { kind: "agent.message", on: false })
@@ -418,7 +419,7 @@ describe("the MCP server", () => {
     const { t, sam, keyOf } = await setup()
     for (let i = 0; i < 50; i++) await keyOf(sam)
     await expect(
-      t.withIdentity({ subject: sam }).action(api.mcp.createApiKey, { name: "One more" })
+      (await asUser(t, sam)).action(api.mcp.createApiKey, { name: "One more" })
     ).rejects.toThrow(/50 connections/)
   })
 
@@ -440,7 +441,7 @@ describe("the MCP server", () => {
       answers: { offer: "", leave: "", goodWeek: "", pay: "100k", visa: "", start: "" },
       custom: [{ question: "Pets?", answer: "Yes" }],
     }
-    await t.withIdentity({ subject: sam }).mutation(api.api.preferences.save, form)
+    await (await asUser(t, sam)).mutation(api.api.preferences.save, form)
     for (const args of [{ custom: [] }, { answers: { pay: "" } }]) {
       const { isError, text } = await call(key, "update_preferences", args)
       expect(isError).toBe(true)

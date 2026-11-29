@@ -14,6 +14,7 @@ import schema from "../../schema"
 import { statusLabels } from "../applications/validators"
 import { aad, keys } from "../email/utils"
 import { activityOf } from "./utils"
+import { asUser } from "../../lib/auth.testing"
 
 const modules = import.meta.glob([
   "../../**/*.ts",
@@ -73,7 +74,7 @@ const setup = async () => {
     })
     return { userId, hooli, otherId }
   })
-  const as = t.withIdentity({ subject: userId })
+  const as = await asUser(t, userId)
   const events = async (failed?: boolean) =>
     (await as.query(api.api.activity.page, { ...(failed && { failed }), paginationOpts: first }))
       .page
@@ -180,7 +181,7 @@ describe("activity", () => {
         summary: `Hooli: ${statusLabels.applied} to ${statusLabels.interviewing}`,
       }),
     ])
-    const other = t.withIdentity({ subject: otherId })
+    const other = await asUser(t, otherId)
     expect((await other.query(api.api.activity.page, { paginationOpts: first })).page).toEqual([])
   })
 

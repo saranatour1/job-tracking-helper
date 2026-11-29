@@ -13,11 +13,12 @@ import type { Id } from "../_generated/dataModel"
 import { type ActionCtx, env, mutation, type QueryCtx, query } from "../_generated/server"
 import { arkToConvex, checked } from "./ark"
 
-/** The signed-in person, if they get the app. Anyone can make an anonymous account, to search
- * Jobs, so on production those reach nothing else: no AI, Firecrawl, mail or connected agents.
- * Local dev's guests get the whole app. */
+/** The signed-in person, if they get the app. Guest accounts from before visitor keys reach nothing
+ * on production: no AI, Firecrawl, mail or connected agents. */
 export const memberId = async (ctx: QueryCtx | ActionCtx): Promise<Id<"users"> | null> => {
-  const userId = await getAuthUserId(ctx)
+  // shortcut: @convex-dev/auth 2.1 types ctx as a query's, though it documents actions too and
+  // only calls ctx.auth and ctx.runQuery. Drop the cast once its types take an action's ctx.
+  const userId = await getAuthUserId(ctx as QueryCtx)
   if (!userId) return null
   const anonymous: boolean =
     "db" in ctx

@@ -12,6 +12,7 @@ import notificationsSchema from "../../components/notifications/schema"
 import { seal } from "../../lib/secrets"
 import schema from "../../schema"
 import { aad, keys } from "../email/utils"
+import { asUser } from "../../lib/auth.testing"
 
 const modules = import.meta.glob([
   "../../**/*.ts",
@@ -76,7 +77,7 @@ const setup = async () => {
     })
     return { userId, hooli }
   })
-  const as = t.withIdentity({ subject: userId })
+  const as = await asUser(t, userId)
   const receive = async (mail: object) => {
     const emailId: string = await t.run(async (ctx) =>
       ctx.runMutation(components.cloudflareEmail.lib.receive, {
@@ -292,7 +293,7 @@ describe("unread", () => {
     await receive({})
     const [mine] = await box("inbox")
     const other = await t.run((ctx) => ctx.db.insert("users", { name: "Eve" }))
-    const eve = t.withIdentity({ subject: other })
+    const eve = await asUser(t, other)
     expect(await eve.query(api.api.mailbox.unreadCount, {})).toBe(0)
     await expect(eve.mutation(api.api.mailbox.markUnread, { eventId: mine!.id })).rejects.toThrow(
       "That email isn't yours."
@@ -373,7 +374,7 @@ describe("threads", () => {
     const [mine] = await box("inbox")
     const other = await t.run((ctx) => ctx.db.insert("users", { name: "Eve" }))
     expect(
-      await t.withIdentity({ subject: other }).query(api.api.mailbox.thread, { eventId: mine!.id })
+      await (await asUser(t, other)).query(api.api.mailbox.thread, { eventId: mine!.id })
     ).toEqual([])
   })
 })
@@ -440,9 +441,7 @@ describe("drafts", () => {
   it("keeps a draft away from someone else", async () => {
     const { t, as } = await setup()
     const id = await as.action(api.api.mailbox.saveDraft, body)
-    const other = t.withIdentity({
-      subject: await t.run((ctx) => ctx.db.insert("users", { name: "Other" })),
-    })
+    const other = await asUser(t, await t.run((ctx) => ctx.db.insert("users", { name: "Other" })))
     expect(await other.query(api.api.mailbox.draft, { id })).toBeNull()
   })
 })
@@ -462,9 +461,7 @@ describe("templates", () => {
       html: "<p>y</p>",
     })
     expect((await as.query(api.api.mailbox.templates, {})).map((x) => x.name)).toEqual(["Nudge"])
-    const other = t.withIdentity({
-      subject: await t.run((ctx) => ctx.db.insert("users", { name: "Other" })),
-    })
+    const other = await asUser(t, await t.run((ctx) => ctx.db.insert("users", { name: "Other" })))
     expect(await other.query(api.api.mailbox.templates, {})).toEqual([])
     await expect(
       other.mutation(api.api.mailbox.saveTemplate, { id, name: "Mine", subject: "", html: "" })

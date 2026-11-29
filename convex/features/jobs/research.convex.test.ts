@@ -11,6 +11,7 @@ import { api, internal } from "../../_generated/api"
 import type { Doc, Id } from "../../_generated/dataModel"
 import schema from "../../schema"
 import { insertJob } from "./counts"
+import { asUser } from "../../lib/auth.testing"
 
 const modules = import.meta.glob([
   "../../**/*.ts",
@@ -291,9 +292,9 @@ describe("researching a board", () => {
 describe("what shows on Jobs", () => {
   const search = async (t: T) => {
     const userId = await t.run((ctx) => ctx.db.insert("users", { name: "Sam" }))
-    const { page } = await t
-      .withIdentity({ subject: userId })
-      .query(api.api.jobs.search, { paginationOpts: { numItems: 25, cursor: null } })
+    const { page } = await (
+      await asUser(t, userId)
+    ).query(api.api.jobs.search, { paginationOpts: { numItems: 25, cursor: null } })
     return page
   }
 

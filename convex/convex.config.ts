@@ -5,7 +5,6 @@ import authPassword from "@convex-dev/auth/components/password/convex.config.js"
 import authUsername from "@convex-dev/auth/components/username/convex.config.js"
 import authGoogle from "@convex-dev/auth/components/google/convex.config.js"
 import authGithub from "@convex-dev/auth/components/github/convex.config.js"
-import authAnonymous from "@convex-dev/auth/components/anonymous/convex.config.js"
 import rateLimiter from "@convex-dev/rate-limiter/convex.config.js"
 import workflow from "@convex-dev/workflow/convex.config.js"
 import aggregate from "@convex-dev/aggregate/convex.config.js"
@@ -19,8 +18,6 @@ import notifications from "./components/notifications/convex.config"
 const app = defineApp({
   env: {
     SITE_URL: v.string(),
-    AUTH_PRIVATE_KEY: v.string(),
-    AUTH_JWKS: v.string(),
     AUTH_GOOGLE_CLIENT_ID: v.string(),
     AUTH_GOOGLE_CLIENT_SECRET: v.string(),
     AUTH_GITHUB_CLIENT_ID: v.string(),
@@ -34,16 +31,10 @@ const app = defineApp({
   },
 })
 
-app.use(auth, {
-  httpPrefix: "/auth",
-  env: {
-    AUTH_PRIVATE_KEY: app.env.AUTH_PRIVATE_KEY,
-    AUTH_JWKS: app.env.AUTH_JWKS,
-  },
-})
+// The deployment issues sign-in tokens itself, so the core takes no keys. It must be named auth.
+app.use(auth)
 app.use(authPassword)
 app.use(authUsername)
-app.use(authAnonymous)
 app.use(authGoogle, {
   httpPrefix: "/oauth/google",
   env: {

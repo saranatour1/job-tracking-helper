@@ -11,6 +11,7 @@ import { api, internal } from "../../_generated/api"
 import schema from "../../schema"
 import { urlKey } from "../workflows/fit"
 import { insertJob } from "./counts"
+import { asUser } from "../../lib/auth.testing"
 
 const modules = import.meta.glob([
   "../../**/*.ts",
@@ -167,7 +168,7 @@ describe("a catalog role on someone's board", () => {
   it("adds it once as Saved, and brings it back from the Trash instead of adding it again", async () => {
     const { t, boardId } = await setup()
     const userId = await t.run((ctx) => ctx.db.insert("users", { name: "Sam" }))
-    const as = t.withIdentity({ subject: userId })
+    const as = await asUser(t, userId)
     const jobId = await t.run((ctx) =>
       ctx.db.insert("jobs", { ...role(1), boardId, summary: "Build the payments API." })
     )

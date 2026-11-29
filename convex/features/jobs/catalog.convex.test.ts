@@ -11,6 +11,7 @@ import type { Id } from "../../_generated/dataModel"
 import schema from "../../schema"
 import { insertJob, recount } from "./counts"
 import { countCatalog } from "./utils"
+import { asUser } from "../../lib/auth.testing"
 
 const modules = import.meta.glob([
   "../../**/*.ts",
@@ -38,7 +39,7 @@ const setup = async () => {
   workpool.register(t, "catalogPool")
   workpool.register(t, "summaryPool")
   const userId = await t.run((ctx) => ctx.db.insert("users", { name: "Sam" }))
-  return { t, as: t.withIdentity({ subject: userId }) }
+  return { t, as: await asUser(t, userId) }
 }
 
 describe("the job catalog's totals", () => {

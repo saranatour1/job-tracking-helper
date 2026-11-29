@@ -21,6 +21,7 @@ import { seal } from "../../lib/secrets"
 import { aad, keys } from "../email/utils"
 import { choiceCounts, insertRun, patchRun } from "./counts"
 import schema from "../../schema"
+import { asUser } from "../../lib/auth.testing"
 
 const byPlace = <T extends { at: string }>(log: T[] | undefined) =>
   [...(log ?? [])].sort((a, b) => a.at.localeCompare(b.at))
@@ -59,7 +60,7 @@ const setup = async () => {
     } as never)
     return { userId, applicationId }
   })
-  const as = t.withIdentity({ subject: userId })
+  const as = await asUser(t, userId)
   return { t, as, userId, applicationId }
 }
 
@@ -382,7 +383,7 @@ describe("a workflow run", () => {
   it("won't save someone else's application into a step", async () => {
     const { t, applicationId } = await setup()
     const otherId = await t.run((ctx) => ctx.db.insert("users", { name: "Alex" }))
-    const other = t.withIdentity({ subject: otherId })
+    const other = await asUser(t, otherId)
     await expect(
       other.mutation(api.api.automations.save, {
         name: "Snoop",
@@ -730,7 +731,7 @@ describe("a workflow run", () => {
     )
     const otherId = await t.run((ctx) => ctx.db.insert("users", { name: "Alex" }))
     await expect(
-      t.withIdentity({ subject: otherId }).mutation(api.api.automations.save, {
+      (await asUser(t, otherId)).mutation(api.api.automations.save, {
         name: "Snoop",
         trigger: { kind: "manual" },
         active: true,

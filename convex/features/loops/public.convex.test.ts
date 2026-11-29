@@ -7,6 +7,7 @@ import { api } from "../../_generated/api"
 import type { Id } from "../../_generated/dataModel"
 import schema from "../../schema"
 import { fillShortlist } from "./utils"
+import { asUser } from "../../lib/auth.testing"
 
 const modules = import.meta.glob([
   "../../**/*.ts",
@@ -39,7 +40,7 @@ describe("editing a loop", () => {
   it("changes its answers and moves its next run", async () => {
     const t = convexTest(schema, modules)
     const userId = await t.run((ctx) => ctx.db.insert("users", { name: "Sam" }))
-    const as = t.withIdentity({ subject: userId })
+    const as = await asUser(t, userId)
     const loopId = await as.mutation(api.api.loops.create, loop)
     const before = await t.run((ctx) => ctx.db.get("loops", loopId))
 
@@ -64,12 +65,12 @@ describe("editing a loop", () => {
       await ctx.db.insert("users", { name: "Sam" }),
       await ctx.db.insert("users", { name: "Alex" }),
     ])
-    const loopId = await t.withIdentity({ subject: mine }).mutation(api.api.loops.create, loop)
+    const loopId = await (await asUser(t, mine)).mutation(api.api.loops.create, loop)
     await expect(
-      t.withIdentity({ subject: theirs }).mutation(api.api.loops.update, { loopId, ...loop })
+      (await asUser(t, theirs)).mutation(api.api.loops.update, { loopId, ...loop })
     ).rejects.toThrow("That loop doesn't exist.")
     await expect(
-      t.withIdentity({ subject: mine }).mutation(api.api.loops.update, {
+      (await asUser(t, mine)).mutation(api.api.loops.update, {
         loopId,
         ...loop,
         answers: { ...answers, nearMe: true },
@@ -102,7 +103,7 @@ describe("filling a shortlist", () => {
   it("finds a loop's best roles behind another loop's long wait", async () => {
     const t = convexTest(schema, modules)
     const userId = await t.run((ctx) => ctx.db.insert("users", { name: "Sam" }))
-    const as = t.withIdentity({ subject: userId })
+    const as = await asUser(t, userId)
     const busy = await as.mutation(api.api.loops.create, loop)
     const loopId = await as.mutation(api.api.loops.create, { ...loop, show: 3 })
     const best = await t.run(async (ctx) => {

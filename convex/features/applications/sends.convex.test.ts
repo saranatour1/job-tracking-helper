@@ -10,6 +10,7 @@ import { api } from "../../_generated/api"
 import cloudflareEmail from "@sarant/cloudflare-email-component/test"
 import notificationsSchema from "../../components/notifications/schema"
 import schema from "../../schema"
+import { asUser } from "../../lib/auth.testing"
 
 const modules = import.meta.glob([
   "../../**/*.ts",
@@ -38,7 +39,7 @@ const setup = async () => {
   )
   cloudflareEmail.register(t)
   const userId = await t.run((ctx) => ctx.db.insert("users", { name: "Sam" }))
-  const as = t.withIdentity({ subject: userId })
+  const as = await asUser(t, userId)
   const add = (status: "saved" | "applied") =>
     as.mutation(api.api.applications.add, { company: "Hooli", role: "Engineer", status })
   const sends = () => as.query(api.api.applications.sends, {})
@@ -85,7 +86,7 @@ describe("what counts as sent", () => {
     const { t, add } = await setup()
     await add("applied")
     const other = await t.run((ctx) => ctx.db.insert("users", { name: "Alex" }))
-    const theirs = t.withIdentity({ subject: other })
+    const theirs = await asUser(t, other)
     expect(await theirs.query(api.api.applications.sends, {})).toEqual([])
   })
 })

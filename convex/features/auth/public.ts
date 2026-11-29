@@ -1,5 +1,4 @@
 import { setupConvexAuth } from "@convex-dev/auth/server"
-import { setupAnonymous } from "@convex-dev/auth/methods/anonymous/server"
 import { setupGithub } from "@convex-dev/auth/methods/github/server"
 import { setupGoogle } from "@convex-dev/auth/methods/google/server"
 import { setupUsernamePassword } from "@convex-dev/auth/methods/username-password/server"
@@ -26,10 +25,6 @@ const github = setupGithub(auth, {
   allowedRedirectOrigins: [siteUrl],
 }).attachUserCallbacks({ ...userCallbacks, onSignIn: internal.api.auth.onGithubSignIn })
 
-const anonymous = setupAnonymous(auth, {
-  component: components.authAnonymous,
-}).attachUserCallbacks(userCallbacks)
-
 export const publicApi = {
   signOut: auth.signOut,
   refreshSession: auth.refreshSession,
@@ -40,5 +35,4 @@ export const publicApi = {
   completeSignInWithGoogle: google.completeSignInWithGoogle,
   startSignInWithGithub: github.startSignInWithGithub,
   completeSignInWithGithub: github.completeSignInWithGithub,
-  signInAnonymously: anonymous.signInAnonymously,
 }

@@ -31,7 +31,6 @@ The port is fixed at 3000 (`scripts/dev.sh` runs `vp dev --port 3000`), and ever
 - `vp install`
 - `vp run dev` in their own terminal, once, to link the deployment and write `.env.local`
 - `pnpm exec convex env set SITE_URL=http://localhost:3000`
-- `pnpm exec auth`, which generates `AUTH_PRIVATE_KEY` and `AUTH_JWKS`
 
 `scripts/dev.sh` then sets any of the four Google and GitHub variables that are missing to `disabled` on each start. If the doctor reports `.env.local` or an env var missing, stop and give the user the matching step. Don't run login flows yourself.
 
@@ -48,8 +47,8 @@ It is read-only and prints one `ok` or `FAIL` line per check, exiting 1 on any f
 - Something listens on port 3000, and it shows that pid and its parent.
 - `http://localhost:3000/` serves `<title>Job Tracking Helper</title>`.
 - `.env.local` names a deployment.
-- `SITE_URL`, `AUTH_PRIVATE_KEY`, and `AUTH_JWKS` exist. It checks names only and never prints values.
-- The deployment serves `api/auth:signInAnonymously`.
+- `SITE_URL` exists. It checks the name only and never prints the value.
+- The deployment serves `api/auth:signInWithUsernamePassword`.
 
 Vite serves source directly, so a passing doctor means the running UI is the working tree. Run the doctor first whenever anything looks off.
 

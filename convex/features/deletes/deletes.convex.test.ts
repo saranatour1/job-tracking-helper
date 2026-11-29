@@ -14,6 +14,7 @@ import cloudflareEmail from "@sarant/cloudflare-email-component/test"
 import notificationsSchema from "../../components/notifications/schema"
 import schema from "../../schema"
 import { startDelete } from "./utils"
+import { asUser } from "../../lib/auth.testing"
 
 const modules = import.meta.glob([
   "../../**/*.ts",
@@ -137,7 +138,7 @@ describe("deleteAccount", () => {
     )
     expect(await agents()).toHaveLength(1)
     vi.advanceTimersByTime(1000)
-    await t.withIdentity({ subject: me }).mutation(api.api.users.deleteAccount, {})
+    await (await asUser(t, me)).mutation(api.api.users.deleteAccount, {})
     expect((await t.run((ctx) => ctx.db.get("users", me)))?.name).toBeUndefined()
     expect(await agents()).toEqual([])
     // A code approved just before can still turn into a connection after that.
@@ -162,7 +163,7 @@ describe("deleteAccount", () => {
 describe("the Trash", () => {
   it("leaves one restored after emptying was asked for", async () => {
     const { t, me, addApplication, finish } = await setup()
-    const asMe = t.withIdentity({ subject: me })
+    const asMe = await asUser(t, me)
     const trashed = { trashedAt: 1 }
     const goes = await addApplication(me, "Goes", trashed)
     const stays = await addApplication(me, "Stays", trashed)
@@ -177,7 +178,7 @@ describe("the Trash", () => {
     const { t, me, other, addApplication, finish } = await setup()
     const mine = await addApplication(me, "Mine", { trashedAt: 1 })
     const theirs = await addApplication(other, "Theirs", { trashedAt: 1 })
-    await t.withIdentity({ subject: me }).mutation(api.api.applications.emptyTrash, {})
+    await (await asUser(t, me)).mutation(api.api.applications.emptyTrash, {})
     await finish()
     expect(await t.run((ctx) => ctx.db.get("applications", mine))).toBeNull()
     expect(await t.run((ctx) => ctx.db.get("applications", theirs))).not.toBeNull()
@@ -201,8 +202,8 @@ describe("the worker", () => {
     const { t, me, other, addApplication, finish } = await setup()
     await addApplication(me, "Mine", { trashedAt: 1 })
     await addApplication(other, "Theirs", { trashedAt: 1 })
-    await t.withIdentity({ subject: me }).mutation(api.api.applications.emptyTrash, {})
-    await t.withIdentity({ subject: other }).mutation(api.api.applications.emptyTrash, {})
+    await (await asUser(t, me)).mutation(api.api.applications.emptyTrash, {})
+    await (await asUser(t, other)).mutation(api.api.applications.emptyTrash, {})
     await finish()
     const left = await t.run(async (ctx) => [
       ...(await ctx.db.query("applications").collect()),

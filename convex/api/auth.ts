@@ -10,7 +10,6 @@ export const {
   completeSignInWithGoogle,
   startSignInWithGithub,
   completeSignInWithGithub,
-  signInAnonymously,
   createUser,
   onGithubSignIn,
 } = authApi

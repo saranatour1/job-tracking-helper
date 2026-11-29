@@ -35,13 +35,13 @@ const messages: Record<ErrorCode, string> = {
   PASSWORD_TOO_COMMON: "Password is too common.",
   PASSWORD_HAS_SURROUNDING_WHITESPACE: "Password can't start or end with a space.",
   USERNAME_TOO_SHORT: "Username is too short.",
+  USERNAME_TOO_LONG: "Username is too long.",
   USERNAME_HAS_SURROUNDING_WHITESPACE: "Username can't start or end with a space.",
   USERNAME_HAS_INVALID_CHARACTERS: "Username has invalid characters.",
   USERNAME_TAKEN: "That username is taken.",
   ACCESS_DENIED: "Sign-in was cancelled.",
   EXPIRED: "Sign-in took too long. Try again.",
   INVALID_FLOW: "Sign-in didn't finish. Try again.",
-  REJECTED: "Sign-in was rejected.",
   OTHER_ERROR: "Something went wrong. Try again.",
 }
 
