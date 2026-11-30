@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vite-plus/test"
 
-import { detailUrls, feedUrl, maxText, parseFeed, plainText, searchSlug } from "./boards"
+import { adLinks, detailUrls, feedUrl, maxText, parseFeed, plainText, searchSlug } from "./boards"
 import { boardOf, canPrepare, formUrlOf, isClosedSite, previewOf } from "./links"
 
 const now = Date.parse("2026-10-28T08:00:00Z")
@@ -220,6 +220,15 @@ describe("parseFeed", () => {
       remote: true,
       postedAt: 1790866971000,
     })
+  })
+
+  it("finds an HN job ad's links, in its text too, where HN writes slashes as entities", () => {
+    expect(adLinks({ url: "https://jobs.ashbyhq.com/weave-os" })).toEqual([
+      "https://jobs.ashbyhq.com/weave-os",
+    ])
+    const text = 'Apply <a href="https:&#x2F;&#x2F;jobs.lever.co&#x2F;nox?a=1&amp;b=2">here</a>'
+    expect(adLinks({ url: "", text })).toEqual(["https://jobs.lever.co/nox?a=1&b=2"])
+    expect(adLinks(null)).toEqual([])
   })
 
   it("reads an Arbeitsagentur search, and refuses a place it corrected to another", () => {

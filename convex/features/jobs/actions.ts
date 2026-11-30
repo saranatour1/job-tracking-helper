@@ -11,11 +11,13 @@ import { apiKeyOf } from "../workflows/sources"
 import { webSearch } from "../workflows/sources/firecrawl"
 import { OutOfCredits } from "../workflows/sources/source"
 import {
+  adLinks,
   type BoardKind,
   detailUrls,
   isCompanyBoard,
   feedHeaders,
   feedUrl,
+  hnApi,
   parseFeed,
 } from "./boards"
 import {
@@ -26,6 +28,9 @@ import {
   researchBatch,
   searchedDomain,
   ycByDomain,
+  linksTo,
+  ycHiringUrl,
+  ycToProbe,
   ycUrl,
 } from "./companies"
 
@@ -119,10 +124,26 @@ const fetchBoard = internalAction({
   },
 })
 
-// An age is never worth failing a company over.
-const readJson = async (url: string) => {
-  const res = await fetch(url, { signal: AbortSignal.timeout(10_000) }).catch(() => null)
+// An age, an ad or a guessed board is never worth failing over.
+const readJson = async (url: string, headers: Record<string, string> = {}) => {
+  const res = await fetch(url, { headers, signal: AbortSignal.timeout(10_000) }).catch(() => null)
   return res?.ok ? await res.json().catch(() => null) : null
+}
+
+const readPage = async (url: string) => {
+  const res = await fetch(url, {
+    headers: await botAuthHeaders(url),
+    signal: AbortSignal.timeout(10_000),
+  }).catch(() => null)
+  return res?.ok ? await res.text().catch(() => "") : ""
+}
+
+// Ten at a time, like a board's details.
+const readAll = async <T, R>(items: T[], read: (item: T) => Promise<R>) => {
+  const out: R[] = []
+  for (let i = 0; i < items.length; i += 10)
+    out.push(...(await Promise.all(items.slice(i, i + 10).map(read))))
+  return out
 }
 
 // One read of the YC list per batch, since it's 10 MB. A search that may work later fails the
@@ -195,4 +216,97 @@ const researchBoards = internalAction({
   },
 })
 
-export const actionsApi = { fetchBoard, researchBoards }
+// A board an HN job ad links to joins the catalog. Ads linking to YC's own pages are skipped:
+// its terms don't allow apps to read them.
+const findHnBoards = internalAction({
+  args: {},
+  returns: v.number(),
+  handler: async (ctx) => {
+    const log = workLog("jobs.findHnBoards")
+    try {
+      const ids: unknown = await readJson(`${hnApi}/jobstories.json`)
+      if (!Array.isArray(ids)) throw new Error("HN's job ads didn't answer")
+      const ads = await readAll(ids.filter(Number.isInteger), (id) =>
+        readJson(`${hnApi}/item/${id}.json`)
+      )
+      const added: Id<"jobBoards">[] = await ctx.runMutation(internal.api.jobs.addBoards, {
+        urls: ads.flatMap(adLinks),
+      })
+      log.set({ ads: ads.length, added: added.length })
+      return added.length
+    } catch (error) {
+      log.error(error as Error)
+      throw error
+    } finally {
+      log.emit()
+    }
+  },
+})
+
+const probeKinds = ["ashby", "greenhouse", "lever"] as const satisfies BoardKind[]
+
+// Ashby's page names the company's site and Lever's logo links to it. Greenhouse's shows neither.
+const boardPage = (kind: (typeof probeKinds)[number], slug: string) =>
+  kind === "ashby"
+    ? `https://jobs.ashbyhq.com/${slug}`
+    : kind === "lever"
+      ? `https://jobs.lever.co/${slug}`
+      : null
+
+// Today's YC companies hiring, each tried on the boards most of them use. A slug is often someone
+// else's (Ashby's "apollo" is Apollo.io, not YC's Apollo), so a board with open roles joins the
+// catalog only when its roles or its page link to the YC company's site.
+const probeYcBoards = internalAction({
+  args: {},
+  returns: v.number(),
+  handler: async (ctx) => {
+    const log = workLog("jobs.probeYcBoards")
+    try {
+      const res = await fetch(ycHiringUrl, { signal: AbortSignal.timeout(60_000) })
+      if (!res.ok) throw new Error(`The YC list answered ${res.status}`)
+      const now = Date.now()
+      const companies = ycToProbe(await res.json(), Math.floor(now / (24 * 60 * 60 * 1000)))
+      const tries = companies.flatMap(({ name, domain, slugs }) =>
+        slugs.flatMap((slug) => probeKinds.map((kind) => ({ kind, slug, name, domain })))
+      )
+      const answers = await readAll(tries, async ({ kind, slug }) => {
+        const url = feedUrl(kind, slug)
+        return readJson(url, await botAuthHeaders(url))
+      })
+      const withRoles = tries.flatMap((board, i) => {
+        const roles = answers[i]
+          ? parseFeed(board.kind, board.slug, answers[i], now).filter(
+              (j) => j.url.startsWith("https://") && j.title
+            )
+          : []
+        return roles.length ? [{ board, roles }] : []
+      })
+      const checked = await readAll(withRoles, async ({ board, roles }) => {
+        const page = boardPage(board.kind, board.slug)
+        return (
+          linksTo(roles.map((j) => `${j.url}\n${j.text}`).join("\n"), board.domain) ||
+          (page !== null && linksTo(await readPage(page), board.domain))
+        )
+      })
+      const found = withRoles.filter((_, i) => checked[i]).map(({ board }) => board)
+      const added: number = found.length
+        ? await ctx.runMutation(internal.api.jobs.addYcBoards, { boards: found })
+        : 0
+      log.set({
+        companies: companies.length,
+        tries: tries.length,
+        withRoles: withRoles.length,
+        found: found.length,
+        added,
+      })
+      return added
+    } catch (error) {
+      log.error(error as Error)
+      throw error
+    } finally {
+      log.emit()
+    }
+  },
+})
+
+export const actionsApi = { fetchBoard, researchBoards, findHnBoards, probeYcBoards }

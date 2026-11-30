@@ -29,6 +29,8 @@ export const maxText = 3500
 const smartRecruiters = "https://api.smartrecruiters.com/v1/companies"
 const arbeitsagentur = "https://rest.arbeitsagentur.de/jobboerse/jobsuche-service"
 const hackerNews = "https://hn.algolia.com/api/v1"
+// HN's own API, for its job ads, which only YC companies can place.
+export const hnApi = "https://hacker-news.firebaseio.com/v0"
 
 // An Arbeitsagentur board is one saved search, not one company, since it holds about a million
 // roles: "what|where", in lowercase. The rest of a board's life is the same as any other.
@@ -145,6 +147,15 @@ export const plainText = (html: string) =>
     .replace(/[ \t]+/g, " ")
     .replace(/\s*\n\s*/g, "\n")
     .trim()
+
+/** An HN job ad's own link, and any in its text, where HN writes each slash as `&#x2F;`. */
+export const adLinks = (item: unknown) => {
+  const ad = item && typeof item === "object" ? (item as Record<string, unknown>) : {}
+  const html = str(ad.text).replace(/&#x2F;/gi, "/")
+  return [str(ad.url), ...[...html.matchAll(/href="([^"]+)"/g)].map((m) => unescape(m[1]!))].filter(
+    Boolean
+  )
+}
 
 const textOf = (title: string, company: string, location: string, description: string) =>
   cut(`${title}\n${company} · ${location}\n\n${description}`, maxText)

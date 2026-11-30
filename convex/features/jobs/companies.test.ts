@@ -2,13 +2,46 @@ import { describe, expect, it } from "vite-plus/test"
 
 import {
   domainOf,
+  linksTo,
   nameMatches,
   postingDomain,
   rdapRegistries,
   registeredAtOf,
   searchedDomain,
   ycByDomain,
+  ycToProbe,
 } from "./companies"
+
+describe("YC companies to try", () => {
+  it("is today's thirtieth of the list, each with the slugs its name and site suggest", () => {
+    const yc = (id: number, name: string, website: string, batch = "Fall 2024") => ({
+      id,
+      name,
+      website,
+      batch,
+      status: "Active",
+    })
+    const list = [
+      yc(31, "Collect Wise", "https://www.collectwise.com"),
+      yc(32, "Hazel", "https://hazel.co"),
+      yc(61, "No Site", ""),
+      yc(91, "Copied", "https://copied.com", "Someday"),
+    ]
+    expect(ycToProbe(list, 1)).toEqual([
+      { name: "Collect Wise", domain: "collectwise.com", slugs: ["collectwise", "collect-wise"] },
+    ])
+    expect(ycToProbe(list, 32)).toEqual([{ name: "Hazel", domain: "hazel.co", slugs: ["hazel"] }])
+  })
+
+  it("keeps a board only when its page links the company's own domain", () => {
+    expect(linksTo('{"publicWebsite":"https:\\/\\/www.gofinto.com\\/"}', "gofinto.com")).toBe(true)
+    expect(linksTo('<a href="http://postera.ai" class="logo">', "postera.ai")).toBe(true)
+    expect(linksTo('{"publicWebsite":"https://www.apollo.io/"}', "apollofirst.xyz")).toBe(false)
+    expect(
+      linksTo("Write to jobs@variance.com, or see https://invariance.com", "variance.com")
+    ).toBe(false)
+  })
+})
 
 describe("a link's domain", () => {
   it("drops subdomains, and keeps suffixes like co.uk whole", () => {
