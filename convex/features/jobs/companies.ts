@@ -86,6 +86,38 @@ export const ycByDomain = (json: unknown) => {
   return found
 }
 
+export const ycHiringUrl = "https://yc-oss.github.io/api/companies/hiring.json"
+const probeDays = 30
+
+/** Today's share of the YC companies hiring, so each is tried once a month, with the board slugs
+ * its name and site suggest. */
+export const ycToProbe = (json: unknown, day: number) => {
+  const found: { name: string; domain: string; slugs: string[] }[] = []
+  for (const entry of Array.isArray(json) ? json : []) {
+    const c = record(entry)
+    const domain = domainOf(text(c.website))
+    if (typeof c.id !== "number" || c.id % probeDays !== day % probeDays) continue
+    if (!domain || !batches.test(text(c.batch)) || c.status === "Not YC") continue
+    const name = text(c.name)
+    const slugs = [
+      squash(name),
+      name
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, "-")
+        .replace(/^-|-$/g, ""),
+      domain.split(".")[0] ?? "",
+    ]
+    found.push({ name, domain, slugs: [...new Set(slugs)].filter((s) => s.length >= 3) })
+  }
+  return found
+}
+
+/** Whether any link in a page or a role's text is on the domain, JSON-escaped slashes and all. */
+export const linksTo = (page: string, domain: string) =>
+  [...page.replace(/\\\//g, "/").matchAll(/https?:\/\/[^\s"'()<>\\]+/g)].some(
+    (m) => domainOf(m[0]) === domain
+  )
+
 /** Each suffix's RDAP address. Some have none (.co, .de, .io, .so), so those domains get no age. */
 export const rdapRegistries = (json: unknown) => {
   const found = new Map<string, string>()

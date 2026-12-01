@@ -90,6 +90,48 @@ const addBoards = internalMutation({
   },
 })
 
+// Boards whose roles or page link to a YC company's site. Each starts linked to that site by name,
+// the weaker of the two links, so research reads its YC entry and the domain's age with no search.
+const addYcBoards = internalMutation({
+  args: {
+    boards: v.array(
+      v.object({
+        kind: v.union(...boardKinds.map((k) => v.literal(k))),
+        slug: v.string(),
+        name: v.string(),
+        domain: v.string(),
+      })
+    ),
+  },
+  returns: v.number(),
+  handler: async (ctx, { boards }) => {
+    let added = 0
+    for (const { kind, slug, name, domain } of boards) {
+      const known = await ctx.db
+        .query("jobBoards")
+        .withIndex("by_kind_and_slug", (q) => q.eq("kind", kind).eq("slug", slug))
+        .first()
+      if (known) continue
+      const company = await ctx.db
+        .query("companies")
+        .withIndex("by_domain", (q) => q.eq("domain", domain))
+        .first()
+      await ctx.db.insert("jobBoards", {
+        kind,
+        slug,
+        company: name,
+        addedAt: Date.now(),
+        jobs: 0,
+        companyId: company?._id ?? (await ctx.db.insert("companies", { name, domain })),
+        companyLink: "name",
+      })
+      added++
+    }
+    if (added) await countCatalog(ctx, { boards: added })
+    return added
+  },
+})
+
 // ponytail: a search nobody runs anymore keeps refreshing, and shares the 25 boards an hour
 // with everything else. Add a last-used date if that crowds out company boards.
 const addSearches = internalMutation({
@@ -457,6 +499,7 @@ export const internalApi = {
   refreshDue,
   board,
   addBoards,
+  addYcBoards,
   addSearches,
   ensureBoard,
   hasBoard,

@@ -366,3 +366,87 @@ describe("the backfill", () => {
     expect(await t.query(internal.api.migrations.companiesLeft, {})).toBe(0)
   })
 })
+
+describe("finding YC companies' boards", () => {
+  const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status })
+  const stubFetch = (answer: (url: string) => Response) => {
+    const fetched: string[] = []
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: string | URL) => {
+        fetched.push(String(input))
+        return answer(String(input))
+      })
+    )
+    return fetched
+  }
+  const boards = (t: T) => t.run((ctx) => ctx.db.query("jobBoards").collect())
+
+  it("adds the boards HN job ads link to, and never reads YC's own pages", async () => {
+    const t = setup()
+    const fetched = stubFetch((url) => {
+      if (url.endsWith("/jobstories.json")) return json([1, 2, 3])
+      if (url.endsWith("/item/1.json")) return json({ url: "https://jobs.ashbyhq.com/weave-os" })
+      if (url.endsWith("/item/2.json"))
+        return json({ url: "https://www.ycombinator.com/companies/hazel-2/jobs/1" })
+      if (url.endsWith("/item/3.json"))
+        return json({ text: '<a href="https:&#x2F;&#x2F;jobs.lever.co&#x2F;nox">Apply</a>' })
+      throw new Error(`Unexpected fetch of ${url}`)
+    })
+    expect(await t.action(internal.api.jobs.findHnBoards, {})).toBe(2)
+    expect((await boards(t)).map((b) => `${b.kind}/${b.slug}`)).toEqual([
+      "ashby/weave-os",
+      "lever/nox",
+    ])
+    expect(fetched.filter((u) => u.includes("ycombinator.com"))).toEqual([])
+  })
+
+  it("adds a board with roles for today's companies, linked by name, so research needs no search", async () => {
+    vi.setSystemTime(Date.UTC(2026, 10, 30))
+    const today = Math.floor(Date.now() / (24 * 60 * 60 * 1000))
+    const t = setup()
+    const company = (id: number, name: string) => ({
+      id,
+      name,
+      website: `https://${name.toLowerCase()}.com`,
+      batch: "Summer 2009",
+      status: "Active",
+    })
+    const fetched = stubFetch((url) => {
+      if (url.includes("hiring.json"))
+        return json([
+          company(today, "Stripe"),
+          company(today + 30, "Apollo"),
+          company(today + 1, "Later"),
+        ])
+      const slug = url.split("/").at(-1)
+      if (url.startsWith("https://api.ashbyhq.com/posting-api/job-board/"))
+        return json({ jobs: [{ title: "Engineer", jobUrl: `https://jobs.ashbyhq.com/${slug}/1` }] })
+      // Ashby's own page names each company's site. Its "apollo" is someone else's.
+      if (url === "https://jobs.ashbyhq.com/stripe")
+        return new Response('{"publicWebsite":"https:\\/\\/www.stripe.com\\/"}')
+      if (url === "https://jobs.ashbyhq.com/apollo")
+        return new Response('{"publicWebsite":"https://www.apollo.io/"}')
+      return json({}, 404)
+    })
+    expect(await t.action(internal.api.jobs.probeYcBoards, {})).toBe(1)
+    expect(fetched.filter((u) => u.includes("later"))).toEqual([])
+    const [board, ...rest] = await boards(t)
+    expect(rest).toEqual([])
+    expect(board).toMatchObject({
+      kind: "ashby",
+      slug: "stripe",
+      company: "Stripe",
+      companyLink: "name",
+    })
+    // Trying again finds the board already there.
+    expect(await t.action(internal.api.jobs.probeYcBoards, {})).toBe(0)
+
+    const searches = stubWeb()
+    await research(t, [board!._id])
+    expect(searches).toEqual([])
+    expect(await companies(t)).toMatchObject([
+      { domain: "stripe.com", yc: { batch: "Summer 2009" }, registeredAt: expect.any(Number) },
+    ])
+  })
+})
