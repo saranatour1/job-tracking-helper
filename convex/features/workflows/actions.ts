@@ -6,9 +6,13 @@ import { internal } from "../../_generated/api"
 import { previewOf } from "../jobs/links"
 import { isPostingUrl, jobBoards, type Posting, urlKey } from "./fit"
 import { apiKeyOf, sources } from "./sources"
-import { OutOfCredits } from "./sources/source"
+import { type Found, OutOfCredits, RateLimited } from "./sources/source"
 import { vJudgeResult, vProfile, vSearchArgs, vSearchResult } from "./validators"
-import { turn, judge } from "./utils"
+import { turn, judge, sleep } from "./utils"
+
+// A source that answers 429 gets one wait, as long as it asks for a minute or less. Another
+// 429 hands the run to the next source, keeping what this one found so far.
+const maxWait = 60_000
 
 const search = internalAction({
   args: vSearchArgs,
@@ -18,17 +22,22 @@ const search = internalAction({
     const apiKey = apiKeyOf(provider)
     const found = new Map<string, Posting>()
     let credits = 0
+    let waited = false
+    const ask = async (key: string, query: string): Promise<Found> => {
+      await turn(ctx, provider)
+      try {
+        return await sources[provider].search(key, query, perQuery, postedToday, jobBoards)
+      } catch (error) {
+        if (!(error instanceof RateLimited) || waited || error.wait > maxWait) throw error
+        waited = true
+        await sleep(error.wait)
+        return ask(key, query)
+      }
+    }
     try {
       if (!apiKey) throw new OutOfCredits(`${provider} has no API key`)
       for (const query of queries) {
-        await turn(ctx, provider)
-        const result = await sources[provider].search(
-          apiKey,
-          query,
-          perQuery,
-          postedToday,
-          jobBoards
-        )
+        const result = await ask(apiKey, query)
         credits += result.credits
         for (const posting of result.postings.filter((p) => isPostingUrl(p.url))) {
           const key = urlKey(posting.url)
@@ -36,14 +45,18 @@ const search = internalAction({
         }
       }
       log.set({ found: found.size, credits })
-      return { postings: [...found.values()], credits, outOfCredits: false }
+      return { postings: [...found.values()], credits, outOfCredits: false, rateLimited: false }
     } catch (error) {
+      if (error instanceof RateLimited) {
+        log.set({ rateLimited: true, found: found.size, credits })
+        return { postings: [...found.values()], credits, outOfCredits: false, rateLimited: true }
+      }
       if (!(error instanceof OutOfCredits)) {
         log.error(error as Error)
         throw error
       }
       log.set({ outOfCredits: true, credits })
-      return { postings: [], credits, outOfCredits: true }
+      return { postings: [], credits, outOfCredits: true, rateLimited: false }
     } finally {
       log.emit()
     }

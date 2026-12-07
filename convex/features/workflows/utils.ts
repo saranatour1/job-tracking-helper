@@ -17,9 +17,9 @@ export const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve
 
 export const turn = async (
   ctx: Parameters<typeof limits.limit>[0],
-  provider: "firecrawl" | "contextDev"
+  name: "firecrawl" | "firecrawlScrape" | "contextDev"
 ) => {
-  const { retryAfter } = await limits.limit(ctx, provider, { reserve: true })
+  const { retryAfter } = await limits.limit(ctx, name, { reserve: true })
   if (retryAfter) await sleep(retryAfter)
 }
 

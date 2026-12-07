@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vite-plus/test"
 import * as contextDevApi from "./contextDev"
 import * as firecrawlApi from "./firecrawl"
 import { isNonRetryableError } from "@convex-dev/workpool"
-import { OutOfCredits } from "./source"
+import { OutOfCredits, RateLimited } from "./source"
 
 afterEach(() => vi.unstubAllGlobals())
 
@@ -59,6 +59,19 @@ describe("refusals and job boards", () => {
       .search("key", "q", 10, false, [])
       .catch((e: unknown) => e)
     expect(isNonRetryableError(limited)).toBe(false)
+    expect(limited).toBeInstanceOf(RateLimited)
+    expect((limited as RateLimited).wait).toBe(30_000)
+  })
+
+  it("reads how long a 429 asks to wait", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => new Response("{}", { status: 429, headers: { "Retry-After": "7" } }))
+    )
+    const limited = await firecrawlApi.firecrawl
+      .search("key", "q", 10, false, [])
+      .catch((e: unknown) => e)
+    expect((limited as RateLimited).wait).toBe(7000)
   })
 
   it("searches Firecrawl on the job boards only", async () => {

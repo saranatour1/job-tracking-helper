@@ -7,14 +7,15 @@ export const workflow = new WorkflowManager(components.workflow, {
   workpoolOptions: { maxParallelism: 10 },
 })
 
-// Calls to each source, shared by every run, and how often a person can run a loop by
-// hand or check a pasted link. context.dev's free plan allows 2 requests at once, hence
-// its small burst.
+// Searches with each source, shared by every run and by company research, and how often a
+// person can run a loop by hand or check a pasted link. Firecrawl's free plan allows 10
+// searches a minute: a full bucket plus a minute's refill is 8, which leaves room. context.dev's
+// free plan allows 2 requests at once, hence its small burst.
 export const limits = new RateLimiter(components.rateLimiter, {
-  firecrawl: { kind: "token bucket", rate: 60, period: MINUTE, capacity: 5 },
+  firecrawl: { kind: "token bucket", rate: 6, period: MINUTE, capacity: 2 },
   contextDev: { kind: "token bucket", rate: 60, period: MINUTE, capacity: 2 },
-  // Under Firecrawl's free-plan limit of 5 searches a minute, so loops keep their share.
-  companySearch: { kind: "token bucket", rate: 4, period: MINUTE, capacity: 1 },
+  // Prepared applications' scrapes and browser steps, which Firecrawl counts apart from searches.
+  firecrawlScrape: { kind: "token bucket", rate: 60, period: MINUTE, capacity: 5 },
   runNow: { kind: "fixed window", rate: 3, period: DAY },
   checkLink: { kind: "fixed window", rate: 10, period: DAY },
   anonymousSearch: { kind: "fixed window", rate: 10, period: DAY },

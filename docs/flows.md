@@ -619,8 +619,8 @@ its first fetch.
 1. The site comes from where most of the board's 20 newest postings live, if that isn't a
    job board's own host. In practice that's Greenhouse, whose feed can link to the company's
    own careers page.
-2. Otherwise Firecrawl searches for the company's name, 4 searches a minute, about 2 credits
-   each, charged to `sourceUsage`. Only a domain that is the whole name counts (`stripe.com` or
+2. Otherwise Firecrawl searches for the company's name, about 2 credits each, charged to
+   `sourceUsage`. These share loops' Firecrawl limit of 8 searches a minute. Only a domain that is the whole name counts (`stripe.com` or
    `getcursor.com` for Cursor, never `open.com` for Open Energy Transition). A site found this
    way isn't searched for again, nor is one a board found from the YC list starts with. Without a key, or near the month's limit, this step is
    skipped and the board stays Unverified until its next research.
@@ -815,7 +815,11 @@ call, `internal.ts` the row's steps, `utils.ts` starting one and preparing a loo
 2. A run (`internal.api.workflows.findJobs`):
    1. Builds searches from your Preferences.
    2. Searches for new job boards with the first source that has credits left, and
-      fetches them. A loop in your places also saves an Arbeitsagentur search for each topic
+      fetches them. Firecrawl takes at most 8 searches a minute across every run and
+      company research, under its free plan's 10. A source that answers 429 gets one wait
+      of up to a minute, as its Retry-After asks. A second 429 hands the run to the next
+      source without marking the first out of credits, and the run's note says so when no
+      source answered. A loop in your places also saves an Arbeitsagentur search for each topic
       and place, for German roles. It needs no key or credits, and a place it doesn't know
       finds nothing. German job titles find far more than English ones.
    3. Picks catalog roles you haven't been shown that pass your hard rules, one posting
@@ -831,7 +835,8 @@ call, `internal.ts` the row's steps, `utils.ts` starting one and preparing a loo
 5. **Failures:** a failed or canceled run says so on the Runs tab.
 
 **Rules:** 3 loops; checks 25, 50 or 100 roles a run and shows 3, 5 or 10; Run now 3 a
-day; links 10 a day; a source moves on at 90% of its monthly credits.
+day; links 10 a day; a source moves on at 90% of its monthly credits, or after a second 429
+in a run.
 
 **Files:** `src/features/loops/`, `convex/features/loops/`,
 `convex/features/workflows/` (the run, Jev's judging, search sources).
