@@ -169,7 +169,7 @@ const researchBoards = internalAction({
         let named = board.link === "name" ? board.domain : null
         if (!posted && !named && searching) {
           try {
-            const { retryAfter } = await limits.limit(ctx, "companySearch", { reserve: true })
+            const { retryAfter } = await limits.limit(ctx, "firecrawl", { reserve: true })
             if (retryAfter) await new Promise((resolve) => setTimeout(resolve, retryAfter))
             const found = await webSearch(
               apiKeyOf("firecrawl") ?? "",

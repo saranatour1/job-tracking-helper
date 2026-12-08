@@ -1,6 +1,6 @@
 import { v } from "convex/values"
 import { internal } from "../../_generated/api"
-import type { Provider } from "../loops/catalog"
+import { type Provider, providers } from "../loops/catalog"
 import { workflow } from "./manager"
 
 const findJobs = workflow.define({
@@ -13,6 +13,7 @@ const findJobs = workflow.define({
     if (!plan) return
     const spent: { provider: Provider; credits: number }[] = []
     const exhausted: Provider[] = []
+    const busy: Provider[] = []
     let provider: Provider | undefined
     for (const source of plan.sources) {
       const found = await step.runAction(
@@ -28,6 +29,11 @@ const findJobs = workflow.define({
       spent.push({ provider: source, credits: found.credits })
       if (found.outOfCredits) {
         exhausted.push(source)
+        continue
+      }
+      // Turned away for now with nothing found: the next source tries. Its credits aren't used up.
+      if (found.rateLimited && !found.postings.length) {
+        busy.push(source)
         continue
       }
       provider = source
@@ -71,7 +77,17 @@ const findJobs = workflow.define({
       })
       await step.awaitEvent({ name: "judged" })
     }
-    await step.runMutation(internal.api.loops.finishRun, { runId, provider, spent, exhausted })
+    const note =
+      busy.length && !provider
+        ? `${busy.map((p) => providers[p].name).join(" and ")} turned away this run's searches for now, so it found no new boards.`
+        : undefined
+    await step.runMutation(internal.api.loops.finishRun, {
+      runId,
+      provider,
+      spent,
+      exhausted,
+      note,
+    })
   },
 })
 

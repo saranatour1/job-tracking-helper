@@ -58,11 +58,11 @@ const prepareForm = internalAction({
       return null
     }
     try {
-      await turn(ctx, "firecrawl")
+      await turn(ctx, "firecrawlScrape")
       const opened = await scrape(found.url)
       scrapeId = opened.scrapeId
       credits += 1
-      await turn(ctx, "firecrawl")
+      await turn(ctx, "firecrawlScrape")
       const read = ReadResult.assert((await interact(scrapeId, readFormScript(), 120)).value)
       credits += 1
       if (read.login) return await stop("This form wants you to sign in first.")
@@ -175,10 +175,10 @@ const startLive = action({
       if (!found?.resume) throw new ConvexError("Upload a resume on the Resume page first.")
       const resumeUrl = await ctx.storage.getUrl(found.resume.id)
       if (!resumeUrl) throw new ConvexError("The resume file is gone. Upload it again.")
-      await turn(ctx, "firecrawl")
+      await turn(ctx, "firecrawlScrape")
       scrapeId = (await scrape(found.url)).scrapeId
       credits += 1
-      await turn(ctx, "firecrawl")
+      await turn(ctx, "firecrawlScrape")
       const read = ReadResult.assert((await interact(scrapeId, readFormScript(), 120)).value)
       credits += 1
       if (!read.fields?.length) throw new ConvexError("We couldn't find the application form.")
@@ -186,7 +186,7 @@ const startLive = action({
       const fields = fieldsOf(read.fields)
       const { upload, consent } = planFor(fields, [])
       const { fills, unfilled, spots } = liveFillsFrom(fields, found.fields)
-      await turn(ctx, "firecrawl")
+      await turn(ctx, "firecrawlScrape")
       const filled = await interact(
         scrapeId,
         fillScript({
@@ -243,7 +243,7 @@ const sendToForm = action({
     const field = found.fields.find((f) => f.question === question)
     if (!field?.selector)
       throw new ConvexError("We can't find that question in the form. Look for it there.")
-    await turn(ctx, "firecrawl")
+    await turn(ctx, "firecrawlScrape")
     const sent = await interact(
       found.scrapeId,
       fillScript({

@@ -89,4 +89,5 @@ export const vSearchResult = v.object({
   postings: v.array(vPosting),
   credits: v.number(),
   outOfCredits: v.boolean(),
+  rateLimited: v.boolean(),
 })

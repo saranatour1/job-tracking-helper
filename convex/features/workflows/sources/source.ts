@@ -15,6 +15,19 @@ export type Source = {
 
 export class OutOfCredits extends Error {}
 
+// Too many requests for now. `wait` is the Retry-After header in ms, or 30 seconds without one.
+export class RateLimited extends Error {
+  constructor(
+    message: string,
+    readonly wait: number
+  ) {
+    super(message)
+  }
+}
+
+const waitOf = (header: string | null) =>
+  header && /^\d+$/.test(header.trim()) ? Number(header) * 1000 : 30_000
+
 export const post = async (
   url: string,
   apiKey: string,
@@ -28,7 +41,9 @@ export const post = async (
   })
   const json: unknown = await res.json().catch(() => null)
   if (outOfCredits(res.status, json)) throw new OutOfCredits(`${url} is out of credits`)
-  if (res.status >= 400 && res.status < 500 && res.status !== 408 && res.status !== 429)
+  if (res.status === 429)
+    throw new RateLimited(`${url} answered 429`, waitOf(res.headers.get("retry-after")))
+  if (res.status >= 400 && res.status < 500 && res.status !== 408)
     throw new NonRetryableError(`${url} answered ${res.status}`)
   if (!res.ok) throw new Error(`${url} answered ${res.status}`)
   return json
