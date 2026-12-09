@@ -29,29 +29,34 @@ const AppLayout = () => {
   const open = useRouterState({
     select: (s) => s.matches.some((m) => m.routeId.startsWith("/_app/jobs")),
   })
-  // Nothing shows until we know who this is: a placeholder here stayed on screen above the page.
-  // Jobs and a role's page go ahead in the visitor's frame, since crawlers read them from here.
-  if (loading && !open) return null
-  if (member || (inApp && !open))
-    return (
-      <Suspense fallback={null}>
-        <FirstRun />
-        <AppShell>
-          <Outlet />
-        </AppShell>
-      </Suspense>
-    )
-  if (!open) return <Navigate to="/sign-in" replace />
+  // Nothing shows until we know who this is: no loading rows above the page. Jobs and a role's
+  // page go ahead in the visitor's frame, since crawlers read them from here.
+  // One boundary around every frame, so the server's markup for this layout sits between Suspense
+  // markers. Hydrating straight under <body>, React skips a node it can't match and leaves it on
+  // the page. Inside a boundary it throws that markup away and renders the frame fresh.
   return (
-    <div className="flex h-svh flex-col">
-      <SiteHeader>
-        <Button variant="ghost" render={<Link to="/sign-in" />}>
-          Sign in
-        </Button>
-      </SiteHeader>
-      <Outlet />
-      <SiteFooter />
-    </div>
+    <Suspense fallback={null}>
+      {loading && !open ? null : member || (inApp && !open) ? (
+        <>
+          <FirstRun />
+          <AppShell>
+            <Outlet />
+          </AppShell>
+        </>
+      ) : !open ? (
+        <Navigate to="/sign-in" replace />
+      ) : (
+        <div className="flex h-svh flex-col">
+          <SiteHeader>
+            <Button variant="ghost" render={<Link to="/sign-in" />}>
+              Sign in
+            </Button>
+          </SiteHeader>
+          <Outlet />
+          <SiteFooter />
+        </div>
+      )}
+    </Suspense>
   )
 }
 

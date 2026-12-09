@@ -3,6 +3,7 @@ import { v } from "convex/values"
 import auth from "@convex-dev/auth/convex.config.js"
 import authPassword from "@convex-dev/auth/components/password/convex.config.js"
 import authUsername from "@convex-dev/auth/components/username/convex.config.js"
+import authPasskey from "@convex-dev/auth/components/passkey/convex.config.js"
 import authGoogle from "@convex-dev/auth/components/google/convex.config.js"
 import authGithub from "@convex-dev/auth/components/github/convex.config.js"
 import rateLimiter from "@convex-dev/rate-limiter/convex.config.js"
@@ -35,6 +36,7 @@ const app = defineApp({
 app.use(auth)
 app.use(authPassword)
 app.use(authUsername)
+app.use(authPasskey)
 app.use(authGoogle, {
   httpPrefix: "/oauth/google",
   env: {

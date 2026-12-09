@@ -163,9 +163,19 @@ When a data flow changes, `/privacy` changes with it.
    took too long. Try again." When the server refuses a sign-in, like "Sign-ups are closed", the
    page shows its words; anything unexpected shows "Something went wrong. Try again." and is logged
    to the browser console once (`src/features/auth/errors.ts`).
-3. **First run.** The first time you open `/pipeline`, you go to Preferences until you save them
+3. **Passkey.** "Sign in with a passkey" on `/sign-in` asks the browser for one of this site's
+   passkeys (`api.auth.startSignInWithPasskey`, then `finishSignInWithPasskey`). The passkey picked
+   names the account, so there's no username to type. Closing the browser's dialog shows nothing.
+   Errors: "That passkey isn't on an account anymore. Continue with Google or GitHub.", "Sign-in
+   took too long. Try again.", "This browser can't use passkeys."
+4. **Add a passkey.** Account → Passkeys → "Add a passkey" (`startAddPasskey`, then
+   `finishAddPasskey`). It works within 10 minutes of signing in; after that it says to sign out and
+   back in, so a stolen session alone can't add one. Up to 20 per account. Remove is Convex Auth's own
+   (`startRemovePasskey`, then `finishRemovePasskey`): another of your passkeys approves it, so the
+   last one stays ("You can't remove your only passkey. Add another one first.").
+5. **First run.** The first time you open `/pipeline`, you go to Preferences until you save them
    or press "Skip for now".
-4. **Sign out.** From the sidebar's user menu, or Account. A session also ends after 30 days
+6. **Sign out.** From the sidebar's user menu, or Account. A session also ends after 30 days
    without use, or 30 days after signing in, whichever comes first (Convex Auth's defaults).
 
 **By itself:** the first sign-in creates your `users` row
@@ -178,7 +188,14 @@ in Account replaces the GitHub photo for good.
 `/sign-in` go to `/pipeline`. Production offers GitHub and Google. Username and
 password is for local dev only: production hides the form and sign-up, `/sign-up` goes to
 `/sign-in`, `createUser` refuses password sign-ups, and `onPasswordSignIn` refuses password
-sign-ins, so accounts made with a password earlier can't sign in there.
+sign-ins, so accounts made with a password earlier can't sign in there. A passkey never makes an
+account: the app doesn't export Convex Auth's passkey sign-up, and `createUser` refuses one.
+
+**Passkeys:** they belong to `SITE_URL`'s domain, so one made on a local or preview copy doesn't
+work on production. Convex Auth 2.1 only lets an account add a passkey after using one it already
+has and with a username, which Google and GitHub accounts don't have, so
+`convex/features/auth/passkeys.ts` adds them through its passkey component, behind the recent
+sign-in check. Sign-in, list and remove are Convex Auth's own functions.
 
 **Moving to Convex Auth 2:** it keeps each GitHub or Google link in that sign-in's own component,
 and doesn't know links made before it. `legacyAccounts` holds those old links, copied from the old

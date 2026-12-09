@@ -17,6 +17,7 @@ import { Switch } from "@/components/ui/switch"
 import { AgentsSection } from "@/features/account/agents"
 import { EmailSection } from "@/features/account/email"
 import { NotificationsSection } from "@/features/account/notifications"
+import { PasskeysSection } from "@/features/account/passkeys"
 import { messageOf, Row, Section } from "@/features/account/settings"
 import { CalendarSection } from "@/features/calendar/settings"
 import { PageIntro, pageBody } from "@/features/shell/page-body"
@@ -366,6 +367,7 @@ export const Account = () => {
               </div>
             </Row>
           </Section>
+          <PasskeysSection />
           <AccountSection />
         </main>
       </ScrollArea>

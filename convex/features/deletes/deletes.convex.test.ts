@@ -1,5 +1,6 @@
 // @vitest-environment edge-runtime
 /// <reference types="vite/client" />
+import passkey from "@convex-dev/auth/components/passkey/test"
 import username from "@convex-dev/auth/components/username/test"
 import batchWorker from "@convex-dev/batch-worker/test"
 import mcp from "@convex-dev/mcp/test"
@@ -125,6 +126,7 @@ describe("deleteAccount", () => {
   it("empties the profile at once, and the rest moments later", async () => {
     const { t, me, addApplication, finish } = await setup()
     username.registerUsername(t)
+    passkey.registerPasskey(t)
     await addApplication(me, "Mine")
     const agents = () => t.run((ctx) => ctx.runQuery(components.mcp.grants.list, { userId: me }))
     await t.run((ctx) =>
