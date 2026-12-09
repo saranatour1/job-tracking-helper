@@ -1,5 +1,9 @@
 import { api } from "@/lib/api"
 import { createPasskey, PasskeyError, passkeyMessages } from "@/features/auth/passkey"
+import {
+  useRemovePasskey,
+  type RemovePasskeyResult,
+} from "@convex-dev/auth/methods/username-passkey/react"
 import { useMutation } from "convex/react"
 import { useQuery } from "@/hooks/use-queries"
 import { startTransition, useActionState } from "react"
@@ -16,26 +20,45 @@ const addErrors = {
   PROTOCOL_ERROR: passkeyMessages.failed,
 }
 
+type RemoveError = Extract<RemovePasskeyResult, { success: false }>["userError"]["error"]
+// Convex Auth's docs' wording for a removal. A closed dialog says nothing; anything else is generic.
+const removeErrors: Partial<Record<RemoveError, string>> = {
+  CEREMONY_ABORTED: "",
+  ALREADY_PENDING: "",
+  LAST_PASSKEY: "You can't remove your only passkey. Add another one first.",
+  CHALLENGE_EXPIRED: "The passkey dialog stayed open for too long. Please try again.",
+  NOT_LOGGED_IN: "Your session has ended. Please sign in again.",
+  WEBAUTHN_UNSUPPORTED: passkeyMessages.unsupported,
+}
+
 // Passkeys sign in with the device's lock (Face ID, Touch ID, Windows Hello or a security key).
-// Google or GitHub keep working, so removing one never locks anyone out.
+// Google or GitHub keep working alongside them.
 export const PasskeysSection = () => {
   const list = useQuery(api.auth.listPasskeys)
   const startAdd = useMutation(api.auth.startAddPasskey)
   const finishAdd = useMutation(api.auth.finishAddPasskey)
-  const remove = useMutation(api.auth.removePasskey)
-
-  // The add's result is the message under the button, if there is one.
-  const [message, add] = useActionState(async () => {
-    try {
-      const start = await startAdd({})
-      if (!start.success) return addErrors[start.error]
-      const done = await finishAdd({ response: await createPasskey(start.options) })
-      return done.success ? undefined : addErrors[done.error]
-    } catch (cause) {
-      if (!(cause instanceof PasskeyError)) throw cause
-      return cause.reason === "cancelled" ? undefined : passkeyMessages[cause.reason]
-    }
-  }, undefined)
+  const { removePasskey } = useRemovePasskey(api.auth)
+  // Each press's result is the message under "Add a passkey", if there is one. Removing is Convex
+  // Auth's own: another of the person's passkeys approves it, so the last one stays.
+  const [message, act] = useActionState(
+    async (_: string | undefined, passkeyId: string | undefined) => {
+      if (passkeyId) {
+        const result = await removePasskey(passkeyId)
+        if (result.success) return undefined
+        return (removeErrors[result.userError.error] ?? passkeyMessages.failed) || undefined
+      }
+      try {
+        const start = await startAdd({})
+        if (!start.success) return addErrors[start.error]
+        const done = await finishAdd({ response: await createPasskey(start.options) })
+        return done.success ? undefined : addErrors[done.error]
+      } catch (cause) {
+        if (!(cause instanceof PasskeyError)) throw cause
+        return cause.reason === "cancelled" ? undefined : passkeyMessages[cause.reason]
+      }
+    },
+    undefined
+  )
 
   const passkeys = list?.success ? list.passkeys : []
   return (
@@ -52,7 +75,12 @@ export const PasskeysSection = () => {
           )
         }
       >
-        <Button type="button" size="sm" variant="outline" onClick={() => startTransition(add)}>
+        <Button
+          type="button"
+          size="sm"
+          variant="outline"
+          onClick={() => startTransition(() => act(undefined))}
+        >
           Add a passkey
         </Button>
       </Row>
@@ -67,11 +95,7 @@ export const PasskeysSection = () => {
             size="sm"
             variant="outline"
             onClick={() => {
-              if (
-                !window.confirm("Remove this passkey? You can still sign in with Google or GitHub.")
-              )
-                return
-              void remove({ passkeyId })
+              if (window.confirm("Remove this passkey?")) startTransition(() => act(passkeyId))
             }}
           >
             Remove

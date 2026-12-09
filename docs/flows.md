@@ -170,8 +170,9 @@ When a data flow changes, `/privacy` changes with it.
    took too long. Try again.", "This browser can't use passkeys."
 4. **Add a passkey.** Account → Passkeys → "Add a passkey" (`startAddPasskey`, then
    `finishAddPasskey`). It works within 10 minutes of signing in; after that it says to sign out and
-   back in, so a stolen session alone can't add one. Up to 20 per account. Remove deletes one;
-   Google or GitHub still sign you in.
+   back in, so a stolen session alone can't add one. Up to 20 per account. Remove is Convex Auth's own
+   (`startRemovePasskey`, then `finishRemovePasskey`): another of your passkeys approves it, so the
+   last one stays ("You can't remove your only passkey. Add another one first.").
 5. **First run.** The first time you open `/pipeline`, you go to Preferences until you save them
    or press "Skip for now".
 6. **Sign out.** From the sidebar's user menu, or Account. A session also ends after 30 days
@@ -192,8 +193,9 @@ account: the app doesn't export Convex Auth's passkey sign-up, and `createUser` 
 
 **Passkeys:** they belong to `SITE_URL`'s domain, so one made on a local or preview copy doesn't
 work on production. Convex Auth 2.1 only lets an account add a passkey after using one it already
-has, which Google and GitHub accounts can't, so `convex/features/auth/passkeys.ts` adds and removes
-them through its passkey component, behind the recent sign-in check.
+has and with a username, which Google and GitHub accounts don't have, so
+`convex/features/auth/passkeys.ts` adds them through its passkey component, behind the recent
+sign-in check. Sign-in, list and remove are Convex Auth's own functions.
 
 **Moving to Convex Auth 2:** it keeps each GitHub or Google link in that sign-in's own component,
 and doesn't know links made before it. `legacyAccounts` holds those old links, copied from the old

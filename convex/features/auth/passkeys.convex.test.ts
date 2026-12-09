@@ -31,11 +31,11 @@ const setup = async () => {
   )
   const asAda = await asUser(t, userId)
   const device = await fakeAuthenticator(siteUrl)
-  const addPasskey = async () => {
+  const addPasskey = async (on = device) => {
     const start = await asAda.mutation(api.api.auth.startAddPasskey, {})
     if (!start.success) return start
     return asAda.mutation(api.api.auth.finishAddPasskey, {
-      response: await device.create(start.options),
+      response: await on.create(start.options),
     })
   }
   const passkeys = async () => {
@@ -94,10 +94,22 @@ describe("signing in with a passkey", () => {
 
   it("refuses a passkey that was removed", async () => {
     const { t, asAda, device, addPasskey, passkeys } = await setup()
+    const phone = await fakeAuthenticator(siteUrl)
     await addPasskey()
+    await addPasskey(phone)
     const [added] = await passkeys()
-    await asAda.mutation(api.api.auth.removePasskey, { passkeyId: added!.passkeyId })
-    expect(await passkeys()).toEqual([])
+    // Convex Auth asks another of the person's passkeys to approve the removal.
+    const start = await asAda.mutation(api.api.auth.startRemovePasskey, {
+      passkeyId: added!.passkeyId,
+    })
+    if (!start.success) throw new Error(start.userError.error)
+    expect(
+      await asAda.mutation(api.api.auth.finishRemovePasskey, {
+        passkeyId: added!.passkeyId,
+        response: await phone.get(start.options),
+      })
+    ).toEqual({ success: true })
+    expect(await passkeys()).toHaveLength(1)
     const { options } = await t.mutation(api.api.auth.startSignInWithPasskey, {})
     const result = await t.mutation(api.api.auth.finishSignInWithPasskey, {
       response: await device.get(options),
@@ -107,13 +119,24 @@ describe("signing in with a passkey", () => {
 })
 
 describe("removing a passkey", () => {
+  it("keeps the last one", async () => {
+    const { asAda, addPasskey, passkeys } = await setup()
+    await addPasskey()
+    const [added] = await passkeys()
+    expect(
+      await asAda.mutation(api.api.auth.startRemovePasskey, { passkeyId: added!.passkeyId })
+    ).toEqual({ success: false, userError: { error: "LAST_PASSKEY" } })
+  })
+
   it("leaves someone else's alone", async () => {
     const { t, addPasskey, passkeys } = await setup()
     await addPasskey()
     const [added] = await passkeys()
     const otherId = await t.run((ctx) => ctx.db.insert("users", {}))
     const asOther = await asUser(t, otherId)
-    await asOther.mutation(api.api.auth.removePasskey, { passkeyId: added!.passkeyId })
+    expect(
+      await asOther.mutation(api.api.auth.startRemovePasskey, { passkeyId: added!.passkeyId })
+    ).toEqual({ success: false, userError: { error: "PASSKEY_NOT_FOUND" } })
     expect(await passkeys()).toHaveLength(1)
   })
 })

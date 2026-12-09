@@ -27,9 +27,9 @@ const github = setupGithub(auth, {
   allowedRedirectOrigins: [siteUrl],
 }).attachUserCallbacks({ ...userCallbacks, onSignIn: internal.api.auth.onGithubSignIn })
 
-// Only the sign-in half: the passkey the person picks names the account, so there's no username to
-// type. Its sign-up and its own add and remove assume passkeys are the only way in, so
-// passkeys.ts adds and removes them for accounts that sign in with Google or GitHub.
+// Sign-in, list and remove as Convex Auth's docs set them up. Sign-up isn't exported, since
+// accounts come only from Google and GitHub. Its add needs a username and an earlier passkey,
+// which those accounts don't have, so passkeys.ts adds a first one.
 const passkey = setupUsernamePasskey(auth, {
   component: components.authPasskey,
   usernameComponent: components.authUsername,
@@ -49,5 +49,7 @@ export const publicApi = {
   startSignInWithPasskey: passkey.startAutofillSignInWithUsernamePasskey,
   finishSignInWithPasskey: passkey.finishSignInWithUsernamePasskey,
   listPasskeys: passkey.listPasskeys,
+  startRemovePasskey: passkey.startRemovePasskey,
+  finishRemovePasskey: passkey.finishRemovePasskey,
   ...passkeysApi,
 }
