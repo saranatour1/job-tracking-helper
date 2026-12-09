@@ -4,7 +4,6 @@ import { useQuery } from "@/hooks/use-queries"
 
 import { Button } from "@/components/ui/button"
 import { SiteFooter, SiteHeader } from "@/features/landing/site-frame"
-import { pageBody, RowSkeletons } from "@/features/shell/page-body"
 import { useAccess } from "@/hooks/use-access"
 import { usePauseWhenAway } from "@/hooks/use-away"
 import { lazy, Suspense } from "react"
@@ -30,18 +29,12 @@ const AppLayout = () => {
   const open = useRouterState({
     select: (s) => s.matches.some((m) => m.routeId.startsWith("/_app/jobs")),
   })
-  // The server renders this too, so a page shows something before its scripts load. It can't be the
-  // real frame yet: that depends on who this is. Jobs and a role's page go ahead in the visitor's
-  // frame, since crawlers read them from here. Members get their sidebar next.
-  const busy = (
-    <div aria-busy="true" className={pageBody}>
-      <RowSkeletons />
-    </div>
-  )
-  if (loading && !open) return busy
+  // Nothing shows until we know who this is: a placeholder here stayed on screen above the page.
+  // Jobs and a role's page go ahead in the visitor's frame, since crawlers read them from here.
+  if (loading && !open) return null
   if (member || (inApp && !open))
     return (
-      <Suspense fallback={busy}>
+      <Suspense fallback={null}>
         <FirstRun />
         <AppShell>
           <Outlet />
