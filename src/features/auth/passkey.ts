@@ -22,7 +22,7 @@ export class PasskeyError extends Error {
 // A closed or timed-out dialog is NotAllowedError; a device that already holds a passkey for this
 // account says InvalidStateError when making another.
 const ask = async <T>(dialog: () => Promise<Credential | null>): Promise<T> => {
-  if (typeof PublicKeyCredential?.parseCreationOptionsFromJSON !== "function")
+  if (typeof globalThis.PublicKeyCredential?.parseCreationOptionsFromJSON !== "function")
     throw new PasskeyError("unsupported")
   try {
     return ((await dialog()) as PublicKeyCredential).toJSON() as T
