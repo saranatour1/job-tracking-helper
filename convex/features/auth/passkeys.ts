@@ -120,17 +120,4 @@ const finishAddPasskey = authedMutation({
   },
 })
 
-/** Removes one of the signed-in person's passkeys. Google or GitHub still signs them in. */
-const removePasskey = authedMutation({
-  args: { passkeyId: v.string() },
-  returns: v.null(),
-  handler: async (ctx, { passkeyId }) => {
-    await ctx.runMutation(components.authPasskey.registration.deletePasskey, {
-      userId: ctx.userId,
-      passkeyId,
-    })
-    return null
-  },
-})
-
-export const passkeysApi = { startAddPasskey, finishAddPasskey, removePasskey }
+export const passkeysApi = { startAddPasskey, finishAddPasskey }

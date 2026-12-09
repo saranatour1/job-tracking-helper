@@ -1,9 +1,8 @@
 import { api } from "@/lib/api"
 import type { FunctionArgs, FunctionReturnType } from "convex/server"
 
-// The browser's passkey calls, with the base64url JSON that Convex Auth sends and takes. This uses
-// the WebAuthn API directly: Convex Auth's own browser helpers only come inside hooks built for
-// accounts that sign in with passkeys alone.
+// The two passkey dialogs Convex Auth's hooks can't run here, since they need a username: adding a
+// first passkey, and signing in with no username to type. The browser turns the JSON both ways.
 
 type CreationOptions = Extract<
   FunctionReturnType<typeof api.auth.startAddPasskey>,
@@ -20,61 +19,34 @@ export class PasskeyError extends Error {
   }
 }
 
-const toBytes = (text: string) =>
-  Uint8Array.from(atob(text.replace(/-/g, "+").replace(/_/g, "/")), (c) => c.charCodeAt(0))
-
-const toText = (bytes: ArrayBuffer) =>
-  btoa(String.fromCharCode(...new Uint8Array(bytes)))
-    .replace(/\+/g, "-")
-    .replace(/\//g, "_")
-    .replace(/=+$/, "")
-
-const credentials = (list: { id: string; type: "public-key"; transports?: string[] }[]) =>
-  list.map(({ id, type, transports }) => ({
-    id: toBytes(id),
-    type,
-    ...(transports && { transports: transports as AuthenticatorTransport[] }),
-  }))
-
-const supported = () =>
-  typeof window !== "undefined" && "PublicKeyCredential" in window && window.isSecureContext
-
 // A closed or timed-out dialog is NotAllowedError; a device that already holds a passkey for this
 // account says InvalidStateError when making another.
-const reasonOf = (cause: unknown): PasskeyError => {
-  const name = cause instanceof Error || cause instanceof DOMException ? cause.name : ""
-  if (name === "NotAllowedError" || name === "AbortError") return new PasskeyError("cancelled")
-  if (name === "InvalidStateError") return new PasskeyError("alreadyAdded")
-  console.error("Passkey failed:", cause)
-  return new PasskeyError("failed")
+const ask = async <T>(dialog: () => Promise<Credential | null>): Promise<T> => {
+  if (typeof PublicKeyCredential?.parseCreationOptionsFromJSON !== "function")
+    throw new PasskeyError("unsupported")
+  try {
+    return ((await dialog()) as PublicKeyCredential).toJSON() as T
+  } catch (cause) {
+    const name = cause instanceof DOMException ? cause.name : ""
+    if (name === "NotAllowedError" || name === "AbortError") throw new PasskeyError("cancelled")
+    if (name === "InvalidStateError") throw new PasskeyError("alreadyAdded")
+    console.error("Passkey failed:", cause)
+    throw new PasskeyError("failed")
+  }
 }
 
-/** Makes a passkey on this device. */
+/** Makes a passkey on this device. Only the fields the server takes go back. */
 export const createPasskey = async (options: CreationOptions): Promise<RegistrationResponse> => {
-  if (!supported()) throw new PasskeyError("unsupported")
-  let credential: PublicKeyCredential
-  try {
-    credential = (await navigator.credentials.create({
-      publicKey: {
-        ...options,
-        challenge: toBytes(options.challenge),
-        user: { ...options.user, id: toBytes(options.user.id) },
-        excludeCredentials: credentials(options.excludeCredentials),
-      },
-    })) as PublicKeyCredential
-  } catch (cause) {
-    throw reasonOf(cause)
-  }
-  const response = credential.response as AuthenticatorAttestationResponse
-  const transports = response.getTransports?.()
+  const { id, rawId, response } = await ask<RegistrationResponseJSON>(() =>
+    navigator.credentials.create({
+      publicKey: PublicKeyCredential.parseCreationOptionsFromJSON(options),
+    })
+  )
+  const { clientDataJSON, attestationObject, transports } = response
   return {
-    id: credential.id,
-    rawId: toText(credential.rawId),
-    response: {
-      clientDataJSON: toText(response.clientDataJSON),
-      attestationObject: toText(response.attestationObject),
-      ...(transports?.length && { transports }),
-    },
+    id,
+    rawId,
+    response: { clientDataJSON, attestationObject, ...(transports?.length && { transports }) },
     clientExtensionResults: {},
     type: "public-key",
   }
@@ -82,29 +54,16 @@ export const createPasskey = async (options: CreationOptions): Promise<Registrat
 
 /** Asks the browser for one of this site's passkeys. */
 export const getPasskey = async (options: RequestOptions): Promise<AuthenticationResponse> => {
-  if (!supported()) throw new PasskeyError("unsupported")
-  let credential: PublicKeyCredential
-  try {
-    credential = (await navigator.credentials.get({
-      publicKey: {
-        ...options,
-        challenge: toBytes(options.challenge),
-        allowCredentials: credentials(options.allowCredentials),
-      },
-    })) as PublicKeyCredential
-  } catch (cause) {
-    throw reasonOf(cause)
-  }
-  const response = credential.response as AuthenticatorAssertionResponse
+  const { id, rawId, response } = await ask<AuthenticationResponseJSON>(() =>
+    navigator.credentials.get({
+      publicKey: PublicKeyCredential.parseRequestOptionsFromJSON(options),
+    })
+  )
+  const { clientDataJSON, authenticatorData, signature, userHandle } = response
   return {
-    id: credential.id,
-    rawId: toText(credential.rawId),
-    response: {
-      clientDataJSON: toText(response.clientDataJSON),
-      authenticatorData: toText(response.authenticatorData),
-      signature: toText(response.signature),
-      ...(response.userHandle && { userHandle: toText(response.userHandle) }),
-    },
+    id,
+    rawId,
+    response: { clientDataJSON, authenticatorData, signature, ...(userHandle && { userHandle }) },
     clientExtensionResults: {},
     type: "public-key",
   }
