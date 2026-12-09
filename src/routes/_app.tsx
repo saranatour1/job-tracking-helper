@@ -38,27 +38,35 @@ const AppLayout = () => {
       <RowSkeletons />
     </div>
   )
-  if (loading && !open) return busy
-  if (member || (inApp && !open))
-    return (
-      <Suspense fallback={busy}>
-        <FirstRun />
-        <AppShell>
-          <Outlet />
-        </AppShell>
-      </Suspense>
-    )
-  if (!open) return <Navigate to="/sign-in" replace />
+  // One boundary around every frame, the loading one included, so the server's markup for this
+  // layout sits between Suspense markers. Hydrating straight under <body>, React skips a node it
+  // can't match and leaves it on the page, which kept the loading rows above the app. Inside a
+  // boundary it throws that markup away and renders the frame fresh.
   return (
-    <div className="flex h-svh flex-col">
-      <SiteHeader>
-        <Button variant="ghost" render={<Link to="/sign-in" />}>
-          Sign in
-        </Button>
-      </SiteHeader>
-      <Outlet />
-      <SiteFooter />
-    </div>
+    <Suspense fallback={busy}>
+      {loading && !open ? (
+        busy
+      ) : member || (inApp && !open) ? (
+        <>
+          <FirstRun />
+          <AppShell>
+            <Outlet />
+          </AppShell>
+        </>
+      ) : !open ? (
+        <Navigate to="/sign-in" replace />
+      ) : (
+        <div className="flex h-svh flex-col">
+          <SiteHeader>
+            <Button variant="ghost" render={<Link to="/sign-in" />}>
+              Sign in
+            </Button>
+          </SiteHeader>
+          <Outlet />
+          <SiteFooter />
+        </div>
+      )}
+    </Suspense>
   )
 }
 
