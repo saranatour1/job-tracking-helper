@@ -16,7 +16,9 @@ const PrivacyPage = () => (
       <ul>
         <li>
           <strong>Account.</strong> Your name, email, username, preferred name, social links and
-          photo. When you sign in with Google or GitHub, it gives us your name and email.
+          photo. When you sign in with Google or GitHub, it gives us your name and email. When you
+          add a passkey, we keep its public key and the date you added it; the private key never
+          leaves your device.
         </li>
         <li>
           <strong>Job search.</strong> What you want from a job, your skills and locations, lowest

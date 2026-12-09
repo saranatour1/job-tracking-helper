@@ -4,8 +4,11 @@ import {
 } from "@convex-dev/auth/methods/username-password/react"
 import { useSignInWithGithub } from "@convex-dev/auth/methods/github/react"
 import { useOauth, useSignInWithGoogle } from "@convex-dev/auth/methods/google/react"
+import { useAuthActions } from "@convex-dev/auth/react"
+import { useMutation } from "convex/react"
 import { api } from "@/lib/api"
 import { messageOf, type SignInError } from "./errors"
+import { getPasskey, PasskeyError, passkeyMessages } from "./passkey"
 import { flush, track } from "@databuddy/sdk"
 import { Link } from "@tanstack/react-router"
 import { useState } from "react"
@@ -21,6 +24,9 @@ export const SignIn = ({ mode }: { mode: "signIn" | "signUp" }) => {
   const { signIn: signInWithGoogle } = useSignInWithGoogle(api.auth)
   const { signIn: signInWithGithub } = useSignInWithGithub(api.auth)
   const { flowError } = useOauth()
+  const { setSession } = useAuthActions()
+  const startPasskey = useMutation(api.auth.startSignInWithPasskey)
+  const finishPasskey = useMutation(api.auth.finishSignInWithPasskey)
 
   const error = formError ?? (flowError ? messageOf(flowError) : undefined)
   const report = (outcome: { status: string; userError?: SignInError }) =>
@@ -29,6 +35,27 @@ export const SignIn = ({ mode }: { mode: "signIn" | "signUp" }) => {
   const started = (provider: string) => {
     track("auth_started", { provider, mode })
     flush()
+  }
+  // The passkey the person picks names the account, so there's nothing to type first.
+  const signInWithPasskey = async () => {
+    started("passkey")
+    try {
+      const { options } = await startPasskey({})
+      const result = await finishPasskey({ response: await getPasskey(options) })
+      if (result.status === "complete") return await setSession(result.tokens)
+      const { error } = result.userError
+      setFormError(
+        error === "UNKNOWN_CREDENTIAL"
+          ? "That passkey isn't on an account anymore. Continue with Google or GitHub."
+          : error === "CHALLENGE_EXPIRED"
+            ? "Sign-in took too long. Try again."
+            : passkeyMessages.failed
+      )
+    } catch (cause) {
+      if (!(cause instanceof PasskeyError)) throw cause
+      // Closing the browser's dialog is a choice, not an error to show.
+      setFormError(cause.reason === "cancelled" ? undefined : passkeyMessages[cause.reason])
+    }
   }
   const oauth = [
     { label: "Continue with Google", provider: "google", signIn: signInWithGoogle },
@@ -94,6 +121,11 @@ export const SignIn = ({ mode }: { mode: "signIn" | "signUp" }) => {
             {label}
           </Button>
         ))}
+        {mode === "signIn" && (
+          <Button type="button" variant="outline" onClick={() => void signInWithPasskey()}>
+            Sign in with a passkey
+          </Button>
+        )}
         {import.meta.env.DEV && (
           <Button
             variant="link"

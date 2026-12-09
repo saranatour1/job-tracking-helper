@@ -17,6 +17,7 @@ export const removeAccount = async (ctx: MutationCtx, userId: Id<"users">) => {
   await deleteNotifications(ctx, userId)
   await removeAgents(ctx, userId)
   await ctx.runMutation(components.authUsername.public.deleteUsername, { userId })
+  await ctx.runMutation(components.authPasskey.registration.deleteUser, { userId })
   await ctx.db.replace("users", userId, {})
   await startDelete(ctx, { kind: "account", userId, before: Date.now() })
 }
