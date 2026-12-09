@@ -22,6 +22,11 @@ const createUser = internalMutation({
         if (await ctx.db.get("users", legacy.userId)) return legacy.userId
       }
     }
+    // A passkey is added to an account from the account page, so it never makes one. The app
+    // doesn't export Convex Auth's passkey sign-up; this holds if that changes.
+    if (method.name === "usernamePasskey") {
+      throw new ConvexError("Sign in with Google or GitHub first, then add a passkey")
+    }
     // Production takes new accounts only from GitHub and Google; passwords are for local dev.
     if (!env.SITE_URL.startsWith("http://localhost") && method.name === "usernamePassword") {
       throw new ConvexError("Sign-ups are closed")
